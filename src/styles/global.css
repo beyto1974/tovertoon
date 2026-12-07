@@ -71,6 +71,21 @@ body {
   letter-spacing: -0.01em;
 }
 .site-nav ul { list-style: none; margin: 0; padding: 0; }
+.site-nav .navside { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.site-nav .theme-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.site-nav .theme-btn:hover { background: var(--sun); color: #1d1b3a; }
+.site-nav .theme-btn svg { width: 20px; height: 20px; display: block; }
 .site-nav .menus { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .site-nav .menus > li { position: relative; }
 .site-nav summary {
@@ -133,6 +148,8 @@ body {
     cursor: pointer;
   }
   .site-nav.open .menu-btn { background: var(--ink); color: var(--paper); }
+  /* the theme icon stays on the top row next to Menu: dissolve the wrapper on phones */
+  .site-nav .navside { display: contents; }
   .site-nav .menus { display: none; flex-basis: 100%; flex-direction: column; gap: 14px; padding: 12px; background: var(--card); border: 2px solid var(--ink); border-radius: 16px; }
   .site-nav.open .menus { display: flex; }
   .site-nav summary { pointer-events: none; cursor: default; padding: 0 0 4px; border: 0; border-radius: 0; font: 600 12px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: none; }

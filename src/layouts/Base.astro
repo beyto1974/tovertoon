@@ -51,25 +51,35 @@ const groups = [
     />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <title>{title === "Tovertoon" ? title : `${title} · Tovertoon`}</title>
+    <script is:inline>
+      // Apply the saved theme before the first paint so there is no flash.
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body style={`--wrap:${wrap}`}>
     <nav class="site-nav" aria-label="Hoofdmenu">
       <a class="brand" href={`${base}/`}>Tovertoon</a>
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menus">Menu</button>
-      <ul class="menus" id="menus">
-        {groups.map((g) => (
-          <li>
-            <details class="menu">
-              <summary aria-current={g.links.some((l) => l.href === path) ? "true" : undefined}>{g.label}</summary>
-              <ul>
-                {g.links.map((l) => (
-                  <li><a href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</a></li>
-                ))}
-              </ul>
-            </details>
-          </li>
-        ))}
-      </ul>
+      <div class="navside">
+        <ul class="menus" id="menus">
+          {groups.map((g) => (
+            <li>
+              <details class="menu">
+                <summary aria-current={g.links.some((l) => l.href === path) ? "true" : undefined}>{g.label}</summary>
+                <ul>
+                  {g.links.map((l) => (
+                    <li><a href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</a></li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="theme-btn" aria-label="Thema"></button>
+      </div>
     </nav>
     <slot />
     <footer class="site-foot">
@@ -101,6 +111,33 @@ const groups = [
         else menus.forEach((m) => { if (m.open) { m.open = false; (m.querySelector("summary") as HTMLElement).focus(); } });
       });
       phone.addEventListener("change", () => setNav(false));
+
+      // Theme: one icon that cycles auto -> light -> dark. Auto follows the system setting.
+      const tbtn = nav.querySelector(".theme-btn") as HTMLElement;
+      const order = ["auto", "light", "dark"];
+      const ICONS: Record<string, string> = {
+        auto: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.6a7.4 7.4 0 0 1 0 14.8z" fill="currentColor"/></svg>',
+        light: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.8" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="1.6" x2="10" y2="3.9"/><line x1="10" y1="16.1" x2="10" y2="18.4"/><line x1="1.6" y1="10" x2="3.9" y2="10"/><line x1="16.1" y1="10" x2="18.4" y2="10"/><line x1="4.1" y1="4.1" x2="5.7" y2="5.7"/><line x1="14.3" y1="14.3" x2="15.9" y2="15.9"/><line x1="4.1" y1="15.9" x2="5.7" y2="14.3"/><line x1="14.3" y1="5.7" x2="15.9" y2="4.1"/></g></svg>',
+        dark: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.3 12.1A7.2 7.2 0 0 1 7.9 3.7a7.2 7.2 0 1 0 8.4 8.4z" fill="currentColor"/></svg>',
+      };
+      const getTheme = () => {
+        try { const t = localStorage.getItem("theme"); return order.includes(t) ? t : "auto"; } catch (e) { return "auto"; }
+      };
+      const applyTheme = (t: string) => {
+        if (t === "auto") delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = t;
+        tbtn.innerHTML = ICONS[t];
+        const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        const live = t === "auto" ? (dark ? "donker" : "licht") : t === "dark" ? "donker" : "licht";
+        tbtn.setAttribute("aria-label", `Thema: ${t === "auto" ? `automatisch (${live})` : live}. Tik voor de volgende.`);
+      };
+      applyTheme(getTheme());
+      tbtn.addEventListener("click", () => {
+        const next = order[(order.indexOf(getTheme()) + 1) % order.length];
+        try { localStorage.setItem("theme", next); } catch (e) {}
+        applyTheme(next);
+      });
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(getTheme()));
     </script>
   </body>
 </html>
