@@ -24,15 +24,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <button type="button" data-v="basic">Rein en groot</button><button type="button" data-v="all">Alle soorten</button></div></div>
         <div class="grp"><span class="lab">Zwakke plekken</span><div class="seg" id="ofocus" role="group" aria-label="Vaker herhalen wat fout ging">
           <button type="button" data-v="on">Vaker</button><button type="button" data-v="off">Uit</button><button type="button" data-v="reset">Wis</button></div></div>
+        <div class="grp"><span class="lab">Liedjes</span><div class="seg" id="osongbtn" role="group" aria-label="Voorbeeldliedjes tonen tijdens de oefening">
+          <button type="button" data-v="on">Tonen</button><button type="button" data-v="off">Verbergen</button></div></div>
       </div>
       <details id="ipickbox">
         <summary>Intervallen kiezen <span class="muted" id="ipickn"></span></summary>
         <p class="muted" id="ipickhint"></p>
         <div id="ipick"></div>
+        <p class="muted"><a href={`${base}/intervallen#liedjes`}>Alle voorbeeldliedjes beluisteren ▶</a></p>
       </details>
       <h3 id="oq"></h3>
       <div class="staffwrap" id="osw"><svg id="ostaff" role="img" aria-label="Interval om te benoemen"></svg></div>
       <button type="button" class="go sec" id="replay" hidden>▶ Nog eens horen</button>
+      <button type="button" class="go sec" id="song" hidden></button>
       <p class="muted" id="dhint" hidden>De onderste noot staat er al en klinkt. Luister naar het interval en klik op de balk waar de bovenste noot hoort. Kies zo nodig een ♭ of ♯. Met ▲ en ▼ verplaats je de noot stap voor stap.</p>
       <div class="opts" id="oopts"></div>
       <div class="bar" id="dict" hidden>
@@ -57,16 +61,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   #ipickbox[open] > summary::after { content: " ▴"; }
   #ipickhint { margin-top: 8px; }
   #ipick { display: flex; flex-wrap: wrap; gap: 6px; }
-  #ipick button { font: 600 14px var(--body); background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 12px; cursor: pointer; opacity: 0.45; }
+  #ipick button { font: 600 14px var(--body); background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 14px; cursor: pointer; opacity: 0.45; }
   #ipick button[aria-pressed="true"] { border-color: var(--violet); box-shadow: inset 0 0 0 2px var(--violet); opacity: 1; }
+  /* the song titles are long: a quieter, smaller button than the main actions */
+  #song { font: 600 14px var(--body); padding: 8px 16px; }
 </style>
 
 <script>
-  import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, stopSound, staff, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music.js";
-  import { IV, BASIC, byId, upper, pair } from "../lib/intervals.js";
+  import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, playMidi, stopSound, staff, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music.js";
+  import { IV, BASIC, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
 
   // ---- exercise ----
   let omode = store("iv-omode", "staff", ["staff", "ear", "dictee"]);
+  let songbtn = store("iv-songbtn", "on", ["on", "off"]);
+  // A hash (#balk, #gehoor, #dictee) opens the page straight into that exercise mode.
+  const hm = { balk: "staff", gehoor: "ear", dictee: "dictee" }[location.hash.slice(1)];
+  if (hm && hm !== omode) { omode = hm; save("iv-omode", omode); }
   let olevel = store("iv-olevel", "basic", ["basic", "all"]);
   const stats = makeStats($("ostats"), "iv-best");
   let q = null;
@@ -132,11 +142,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     same.sort((a, b) => Math.abs(a.semis - correct.semis) - Math.abs(b.semis - correct.semis) || Math.random() - 0.5);
     return shuffle([correct, ...same.slice(0, 3)]);
   }
+  /** The built-in public-domain songs, overridden by the visitor's own list when present. */
+  const songs = resolveSongs;
+  /** Plays the reference song transposed so its first note sits on the interval's lower note. */
+  function playSong() {
+    const s = songs()[q.iv.id];
+    if (!s) return;
+    stopSound();
+    const base = midi(q.low), spb = 0.42;
+    let t = 0.06;
+    s.notes.forEach(([off, dur]) => { playMidi(base + off, t, dur * spb * 0.95, 0.4); t += dur * spb; });
+  }
   function render() {
     const dictee = omode === "dictee";
     $("oq").textContent = omode === "staff" ? "Welk interval zie je?" : omode === "ear" ? "Welk interval hoor je?" : "Schrijf de bovenste noot op";
     $("osw").hidden = omode === "ear" && !q.done;
     $("replay").hidden = omode === "staff";
+    const song = songbtn === "on" && omode !== "staff" ? songs()[q.iv.id] : null;
+    const sb = $("song");
+    sb.hidden = !song;
+    if (song) sb.textContent = "▶ " + song.title;
     $("oopts").hidden = dictee;
     $("dict").hidden = !dictee;
     $("dhint").hidden = !dictee;
@@ -206,9 +231,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   };
   function dicteeResult(ok) {
     const exact = q.placed.d === q.up.d && q.placed.alter === q.up.alter;
-    pair($("ostaff"), q.low, q.up);
+    const st = staff($("ostaff"), { clef: "treble", width: 340 });
+    st.note(q.low, 120, { stem: false, accX: 101 });
+    if (ok) st.note(q.up, 240, { stem: false });
+    else {
+      // on a miss both stay visible: what you wrote in red, the correct note beside it in violet
+      st.note(q.placed, 210, { stem: false, cls: "missnote", keepAcc: true });
+      st.note(q.up, 290, { stem: false, cls: "target", keepAcc: true });
+    }
     let text = explain();
-    if (!ok) text = `Jij schreef ${full(q.placed)}, het was ${full(q.up)}. ${text}`;
+    if (!ok) text = `Jij schreef ${full(q.placed)} (rood), het was ${full(q.up)} (paars). ${text}`;
     else if (!exact) text = `Jouw ${full(q.placed)} klinkt hetzelfde, maar bij dit interval schrijf je ${full(q.up)}. ${text}`;
     feedback($("ofb"), ok, ok ? "Goed gehoord!" : "Niet helemaal.", text, next);
   }
@@ -224,7 +256,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     markOptions($("oopts"), q.iv.id, q.picked);
     const ok = q.picked === q.iv.id;
     feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${label(q.iv)}.`, explain(), next);
-    if (omode === "ear") { $("osw").hidden = false; pair($("ostaff"), q.low, q.up); }
+    if (omode === "ear") { $("osw").hidden = false; pair($("ostaff"), q.low, q.up, ok ? {} : { highCls: "target" }); }
   }
   function answer(id) {
     if (q.done || omode === "dictee") return; // dictee is answered with the Controleer button
@@ -236,7 +268,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   }
   function next() { q = make(); render(); hear(); }
   $("replay").onclick = hear;
+  $("song").onclick = playSong;
   seg($("omode"), omode, (v) => { omode = v; save("iv-omode", v); drawChips(); q = make(); render(); hear(); });
+  seg($("osongbtn"), songbtn, (v) => { songbtn = v; save("iv-songbtn", v); render(); });
   seg($("olevel"), olevel, (v) => { olevel = v; save("iv-olevel", v); pick = new Set(levelKeys(v)); savePick(); drawChips(); q = make(); render(); hear(); });
   /** The difficulty button stays pressed only while the picked intervals are exactly that level. */
   function syncLevel() {

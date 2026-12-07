@@ -15,11 +15,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <button type="button" data-n="do">Do Re Mi</button><button type="button" data-n="abc">ABC</button>
       </div></div>
 
-    <section class="box" aria-labelledby="h-tabel">
+    <section class="box" aria-labelledby="h-tabel" id="liedjes">
       <h2 id="h-tabel">Alle intervallen binnen een octaaf</h2>
-      <p class="muted">Klik op een rij: je ziet het interval boven Do4 en hoort het. De halve tonen tellen vanaf de onderste noot.</p>
+      <p class="muted">Klik op een rij: je ziet het interval boven Do4 en hoort het. De halve tonen tellen vanaf de onderste noot. In de laatste kolom klinkt een voorbeeldliedje dat met het interval begint.</p>
       <div class="tblwrap"><table id="tbl">
-        <thead><tr><th>Interval</th><th>Halve tonen</th><th>Voorbeeld vanaf Do</th></tr></thead>
+        <thead><tr><th>Interval</th><th>Halve tonen</th><th>Voorbeeld vanaf Do</th><th>Liedje</th></tr></thead>
         <tbody></tbody>
       </table></div>
       <div class="staffwrap"><svg id="tstaff" role="img" aria-label="Interval op de notenbalk"></svg></div>
@@ -51,7 +51,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     <section class="box next" aria-label="Verder oefenen">
       <h2>Nu oefenen</h2>
       <p class="muted">Benoem een interval op de balk of op gehoor, of schrijf de bovenste noot zelf op. Intervallen die je vaak mist komen vaker terug.</p>
-      <div class="bar"><a class="go" href={`${base}/intervallen-oefenen`}>Intervallen oefenen</a></div>
+      <div class="bar">
+        <a class="go" href={`${base}/intervallen-oefenen#balk`}>Op de balk</a>
+        <a class="go sec" href={`${base}/intervallen-oefenen#gehoor`}>Op gehoor</a>
+        <a class="go sec" href={`${base}/intervallen-oefenen#dictee`}>Dictee</a>
+      </div>
     </section>
   </main>
 </Base>
@@ -62,18 +66,34 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   #tbl tbody tr:hover { background: var(--hover); }
   #tbl tbody tr.on { background: var(--sun); color: #1d1b3a; }
   #tbl tbody tr.on td { border-color: #1d1b3a; }
+  #tbl .songplay { font: 600 13px var(--body); background: none; color: var(--ink); border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+  #tbl .songplay:hover { color: var(--violet); }
+  @media (max-width: 600px) {
+    #tbl th, #tbl td { padding: 6px 6px; }
+    #tbl td { font-size: 15px; }
+  }
   ol.plain { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
 </style>
 
 <script>
-  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, store, save, seg, pitchName } from "../lib/music.js";
-  import { IV, byId, upper, pair } from "../lib/intervals.js";
+  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, store, save, seg, pitchName, midi, playMidi } from "../lib/music.js";
+  import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
 
   const C4 = pitch("C", 4);
+  /** Plays the interval's reference song from Do4 (see Intervallen oefenen for the per-question version). */
+  function playRef(iv) {
+    const s = resolveSongs()[iv.id];
+    if (!s) return;
+    stopSound();
+    const base = midi(C4), spb = 0.42;
+    let t = 0.06;
+    s.notes.forEach(([off, dur]) => { playMidi(base + off, t, dur * spb * 0.95, 0.4); t += dur * spb; });
+  }
   // ---- table ----
   function tableRows() {
     const tb = $("tbl").querySelector("tbody");
     tb.innerHTML = "";
+    const songs = resolveSongs();
     IV.forEach((iv) => {
       const up = upper(C4, iv);
       const tr = document.createElement("tr");
@@ -81,9 +101,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
       tr.setAttribute("aria-label", `${iv.name}, speel`);
-      tr.innerHTML = `<td><b>${iv.name}</b></td><td>${iv.semis}</td><td>${up ? nm("C") + " – " + nm(letterOf(up) + accText(up.alter)) : "–"}</td>`;
+      const song = songs[iv.id];
+      tr.innerHTML = `<td><b>${iv.name}</b></td><td>${iv.semis}</td><td>${up ? nm("C") + " – " + nm(letterOf(up) + accText(up.alter)) : "–"}</td>`
+        + (song ? `<td><button type="button" class="songplay">▶ ${song.title}</button></td>` : "<td></td>");
       tr.onclick = () => { showRow(iv); };
       tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRow(iv); } };
+      const b = tr.querySelector(".songplay");
+      if (b) b.onclick = (e) => { e.stopPropagation(); playRef(iv); };
       tb.append(tr);
     });
   }

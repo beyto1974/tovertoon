@@ -21,6 +21,41 @@ export const IV = [
 export const BASIC = ["p1", "g2", "g3", "r4", "r5", "g6", "g7", "r8", "k3", "k6"];
 export const byId = Object.fromEntries(IV.map((i) => [i.id, i]));
 
+/**
+ * Reference songs for recognising an interval by ear. Every melody is public domain, so the site
+ * may play it freely; the famous modern ones (Over the Rainbow, The Simpsons, Take On Me) are not
+ * usable. notes: [semitone offset from the song's first note, length in beats]; playback transposes
+ * the song so its first note sits on the interval's lower note. Visitors can replace or remove
+ * songs with the edit field on Intervallen oefenen (stored in their browser).
+ */
+export const SONGS = {
+  p1: { title: "Jingle Bells", notes: [[0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [3, 1], [-4, 1], [-2, 1], [0, 2]] },
+  k2: { title: "Für Elise (Beethoven)", notes: [[0, 0.5], [-1, 0.5], [0, 0.5], [-1, 0.5], [0, 0.5], [-5, 0.5], [-2, 1], [-3, 1], [-7, 2]] },
+  g2: { title: "Frère Jacques", notes: [[0, 1], [2, 1], [4, 1], [0, 1], [0, 1], [2, 1], [4, 1], [0, 1]] },
+  k3: { title: "Greensleeves", notes: [[0, 1], [3, 1.5], [5, 0.5], [7, 2]] },
+  g3: { title: "When the Saints Go Marching In", notes: [[0, 1], [4, 1], [5, 1], [7, 2]] },
+  r4: { title: "Here Comes the Bride (Wagner)", notes: [[0, 1], [5, 1], [5, 1], [5, 3]] },
+  r5: { title: "Twinkle, Twinkle, Little Star", notes: [[0, 1], [0, 1], [7, 1], [7, 1], [9, 1], [9, 1], [7, 2]] },
+  // the violin's "wrongly tuned" A-E-A-Eb: the famous tritone of the Danse Macabre
+  o4: { title: "Danse Macabre (Saint-Saëns)", notes: [[0, 0.5], [7, 0.5], [0, 0.5], [-6, 2]] },
+  g6: { title: "My Bonnie Lies over the Ocean", notes: [[0, 1], [9, 1], [7, 1], [5, 1], [7, 2]] },
+  // the sunrise fanfare: C-G-C an octave up, then E-G-C
+  r8: { title: "Also sprach Zarathustra (R. Strauss)", notes: [[0, 1], [7, 1], [12, 2], [16, 1], [19, 1], [24, 2]] },
+};
+
+/** The built-in songs merged with the visitor's own list (see the edit field on Intervallen oefenen). */
+export function resolveSongs() {
+  const s = { ...SONGS };
+  try {
+    const v = JSON.parse(localStorage.getItem("iv-songs") || "null");
+    if (v && typeof v === "object" && !Array.isArray(v)) for (const k of Object.keys(v)) {
+      if (v[k] === null) delete s[k];
+      else if (v[k] && Array.isArray(v[k].notes)) s[k] = v[k];
+    }
+  } catch (e) {}
+  return s;
+}
+
 /** Upper pitch for a lower pitch and an interval; null when it would need a double accidental. */
 export function upper(low, iv) {
   const d = low.d + iv.size - 1;
@@ -35,7 +70,7 @@ export function pair(svg, low, high, o = {}) {
   const gap = high.d - low.d;
   const close = gap <= 1; // seconds and primes: the upper head moves to the right of the lower one
   const lowAcc = 180 - 19;
-  st.note(low, 180, { stem: false, accX: lowAcc });
-  st.note(high, close ? 206 : 180, { stem: false, accX: close ? lowAcc - (low.alter ? 16 : 0) : undefined, noAcc: gap === 0 && !o.keepAcc });
+  st.note(low, 180, { stem: false, accX: lowAcc, cls: o.lowCls });
+  st.note(high, close ? 206 : 180, { stem: false, accX: close ? lowAcc - (low.alter ? 16 : 0) : undefined, noAcc: gap === 0 && !o.keepAcc, cls: o.highCls });
   return st;
 }

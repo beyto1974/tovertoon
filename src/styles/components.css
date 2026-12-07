@@ -39,6 +39,7 @@ select { font: 600 15px var(--body); color: var(--ink); background: var(--card);
 .head.hollow { fill: var(--card); stroke: var(--ink); stroke-width: 2.4; }
 .stem { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
 .target .head { fill: var(--violet); }
+.missnote .head { fill: var(--bad); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
 .opts.n7 { grid-template-columns: repeat(7, 1fr); }
 @media (max-width: 560px) { .opts.n7 { grid-template-columns: repeat(4, 1fr); } }
