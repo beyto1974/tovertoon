@@ -58,7 +58,7 @@ export const pitchName = (p) => nm(letterOf(p) + accText(p.alter));
 export const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 // ---- sound ----
-let ctx = null, master = null;
+let ctx = null, master = null, verb = null;
 export function audio() {
   try {
     if (!ctx) {
@@ -74,6 +74,19 @@ export function audio() {
       master.gain.value = 0.85;
       master.connect(lim);
       lim.connect(ctx.destination);
+      // A small generated hall (noise fading exponentially) so single tones do not sound so dry.
+      const len = Math.floor(ctx.sampleRate * 1.5);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+      }
+      verb = ctx.createConvolver();
+      verb.buffer = buf;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.16;
+      verb.connect(wet);
+      wet.connect(lim);
     }
     if (ctx.state === "suspended") ctx.resume();
   } catch (e) {}
@@ -92,22 +105,34 @@ export function playMidi(m, when = 0, dur = 1.2, vol = 0.5) {
   const c = audio();
   if (!c) return;
   const t = c.currentTime + when + 0.02;
+  const f = freq(m);
   const out = c.createGain();
+  // A piano strike: a very quick swell, a fast fall to the singing level, then a long ring.
   out.gain.setValueAtTime(0, t);
-  out.gain.linearRampToValueAtTime(vol, t + 0.01);
-  out.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  out.gain.linearRampToValueAtTime(vol, t + 0.008);
+  out.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.12);
+  out.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.6);
+  // The bright strike darkens while it decays, like a real string.
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.Q.value = 0.7;
+  lp.frequency.setValueAtTime(Math.min(9000, f * 9), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(800, f * 2.2), t + Math.max(0.4, dur));
+  lp.connect(out);
   out.connect(master);
-  [[1, 1], [2, 0.4], [3, 0.18], [4, 0.08]].forEach(([h, a], i) => {
+  out.connect(verb);
+  // Two detuned layers give the width of a real unison; soft upper partials give it body.
+  [[0, 0.55, "sine", 1], [-4, 0.5, "triangle", 0.7], [4, 0.45, "sine", 1], [12, 0.12, "sine", 0.9], [19, 0.06, "sine", 0.8]].forEach(([cents, a, type, decay]) => {
     const o = c.createOscillator();
     const g = c.createGain();
-    o.type = "sine";
-    o.frequency.value = freq(m) * h;
+    o.type = type;
+    o.frequency.value = f * Math.pow(2, cents / 1200);
     g.gain.setValueAtTime(a, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur / (1 + i * 0.5));
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur * decay + 0.4);
     o.connect(g);
-    g.connect(out);
+    g.connect(lp);
     o.start(t);
-    o.stop(t + dur + 0.1);
+    o.stop(t + dur + 0.7);
     const rec = { o, out };
     sounding.add(rec);
     o.onended = () => sounding.delete(rec);
