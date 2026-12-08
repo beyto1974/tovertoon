@@ -36,8 +36,14 @@ export const SONGS = {
   g3: { title: "When the Saints Go Marching In", notes: [[0, 1], [4, 1], [5, 1], [7, 2]] },
   r4: { title: "Here Comes the Bride (Wagner)", notes: [[0, 1], [5, 1], [5, 1], [5, 3]] },
   r5: { title: "Twinkle, Twinkle, Little Star", notes: [[0, 1], [0, 1], [7, 1], [7, 1], [9, 1], [9, 1], [7, 2]] },
-  // the violin's "wrongly tuned" A-E-A-Eb: the famous tritone of the Danse Macabre
+  // the violin's "wrongly tuned" A-E-A-Eb: the famous tritone of the Danse Macabre.
+  // A diminished fifth sounds the same as an augmented fourth, so v5 shares this reference.
   o4: { title: "Danse Macabre (Saint-Saëns)", notes: [[0, 0.5], [7, 0.5], [0, 0.5], [-6, 2]] },
+  v5: { title: "Danse Macabre (Saint-Saëns)", notes: [[0, 0.5], [7, 0.5], [0, 0.5], [-6, 2]] },
+  // the opening riff: after the pickup D-D# the melody leaps E up to C, an ascending minor sixth
+  k6: { title: "The Entertainer (Scott Joplin)", notes: [[0, 0.25], [1, 0.25], [2, 0.5], [10, 0.5], [14, 0.5], [10, 0.5], [14, 1]] },
+  // k7 and g7 have no public-domain reference melodies: the well-known ones ("Somewhere",
+  // "Take On Me") are still under copyright. Visitors can add their own songs in their browser.
   g6: { title: "My Bonnie Lies over the Ocean", notes: [[0, 1], [9, 1], [7, 1], [5, 1], [7, 2]] },
   // the sunrise fanfare: C-G-C an octave up, then E-G-C
   r8: { title: "Also sprach Zarathustra (R. Strauss)", notes: [[0, 1], [7, 1], [12, 2], [16, 1], [19, 1], [24, 2]] },
