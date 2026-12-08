@@ -135,7 +135,9 @@ body {
 .menu-btn { display: none; }
 /* Phones: brand and a Menu button on one row; the groups open below as plain lists with roomy rows. */
 @media (max-width: 600px) {
-  .site-nav { flex-wrap: wrap; }
+  .site-nav { flex-wrap: wrap; gap: 8px; }
+  /* brand alone on the left; Menu and the theme icon grouped on the right */
+  .site-nav .brand { margin-right: auto; }
   .menu-btn {
     display: inline-block;
     min-height: 44px;
