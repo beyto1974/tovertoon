@@ -1,0 +1,160 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/components.css";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Base title="Akkoorden" description="Leer akkoorden kennen: groot, klein, verminderd en overmatig. Hoe een drieklank is opgebouwd, met geluid en een speeltuin.">
+  <main>
+    <header>
+      <h1>Akkoorden</h1>
+      <p class="muted">Een akkoord is een stapel van twee tertsen: een grondtoon, een noot een terts erboven en nog een terts daarbovenop (een kwint boven de grondtoon). Welke twee tertsen dat zijn, bepaalt de <b>soort</b> van het akkoord.</p>
+    </header>
+
+    <div class="grp"><span class="lab">Noten</span>
+      <div class="seg" id="names" role="group" aria-label="Notennamen">
+        <button type="button" data-n="do">Do Re Mi</button><button type="button" data-n="abc">ABC</button>
+      </div></div>
+
+    <section class="box" aria-labelledby="h-tabel" id="tabel">
+      <h2 id="h-tabel">De vier drieklanken</h2>
+      <p class="muted">Klik op een rij: je ziet het akkoord boven Do4 en hoort het eerst toon voor toon en dan samen.</p>
+      <div class="tblwrap"><table id="tbl">
+        <thead><tr><th>Akkoord</th><th>Opbouw</th><th>Vanaf Do</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="staffwrap"><svg id="tstaff" role="img" aria-label="Akkoord op de notenbalk"></svg></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-regel">
+      <h2 id="h-regel">Twee tertsen bepalen de soort</h2>
+      <ol class="plain">
+        <li>Een terts is <b>groot</b> (4 halve tonen) of <b>klein</b> (3 halve tonen). Tel van de grondtoon naar de middelste noot voor de onderste terts, en van de middelste naar de bovenste voor de bovenste terts.</li>
+        <li><b>Groot + klein</b> is een groot akkoord; <b>klein + groot</b> een klein akkoord.</li>
+        <li>Twee kleine tertsen stapelen tot een <b>verminderd</b> akkoord, twee grote tot een <b>overmatig</b> akkoord. Die twee klinken spannend: de kwint erin is een tritonus.</li>
+      </ol>
+    </section>
+
+    <section class="box" aria-labelledby="h-spel">
+      <h2 id="h-spel">Speeltuin</h2>
+      <div class="bar">
+        <div class="grp"><span class="lab">Grondtoon</span><select id="root" aria-label="Grondtoon"></select></div>
+        <div class="grp"><span class="lab">Akkoord</span><select id="chal" aria-label="Akkoord"></select></div>
+        <button type="button" class="go" id="play">▶ Speel</button>
+        <div class="seg" id="pmode" role="group" aria-label="Samen of gebroken">
+          <button type="button" data-v="har">Samen</button><button type="button" data-v="mel">Gebroken</button>
+        </div>
+      </div>
+      <div class="staffwrap"><svg id="pstaff" role="img" aria-label="Gekozen akkoord"></svg></div>
+      <p id="pname" class="big" aria-live="polite"></p>
+    </section>
+
+    <section class="box next" aria-label="Verder oefenen">
+      <h2>Nu oefenen</h2>
+      <p class="muted">Benoem een akkoord op de balk of op gehoor. Akkoorden die je vaak mist komen vaker terug.</p>
+      <div class="bar">
+        <a class="go" href={`${base}/akkoorden-oefenen#balk`}>Op de balk</a>
+        <a class="go sec" href={`${base}/akkoorden-oefenen#gehoor`}>Op gehoor</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style is:global>
+  .big { font: 800 28px / 1.1 var(--display); min-height: 1.2em; text-align: center; }
+  #tbl tbody tr { cursor: pointer; }
+  #tbl tbody tr:hover { background: var(--hover); }
+  #tbl tbody tr.on { background: var(--sun); color: #1d1b3a; }
+  #tbl tbody tr.on td { border-color: #1d1b3a; }
+  @media (max-width: 600px) {
+    #tbl th, #tbl td { padding: 6px 6px; }
+    #tbl td { font-size: 15px; }
+  }
+  ol.plain { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+</style>
+
+<script>
+  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, staff, store, save, seg, pitchName } from "../lib/music.js";
+  import { CHORDS, byId, triad } from "../lib/chords.js";
+
+  const C4 = pitch("C", 4);
+  /** Plays the chord: toon voor toon and then together. */
+  function playChord(root, notes, broken) {
+    stopSound();
+    if (broken) {
+      notes.forEach((p, i) => playPitch(p, i * 0.4, 1.6, 0.4));
+      notes.forEach((p) => playPitch(p, 1.3, 2.0, 0.34));
+    } else notes.forEach((p) => playPitch(p, 0, 2.0, 0.34));
+  }
+  // ---- table ----
+  function tableRows() {
+    const tb = $("tbl").querySelector("tbody");
+    tb.innerHTML = "";
+    CHORDS.forEach((ch) => {
+      const notes = triad(C4, ch);
+      const tr = document.createElement("tr");
+      tr.dataset.id = ch.id;
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", `${ch.name} akkoord, speel`);
+      tr.innerHTML = `<td><b>${ch.name}</b></td><td>${ch.text}</td><td>${notes ? notes.map((p) => pitchName(p)).join(" – ") : "–"}</td>`;
+      tr.onclick = () => showRow(ch);
+      tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRow(ch); } };
+      tb.append(tr);
+    });
+  }
+  let rowSel = byId.maj;
+  function showRow(ch) {
+    rowSel = ch;
+    $("tbl").querySelectorAll("tbody tr").forEach((r) => r.classList.toggle("on", r.dataset.id === ch.id));
+    const notes = triad(C4, ch);
+    if (!notes) return;
+    drawTrio($("tstaff"), notes);
+    playChord(C4, notes, true);
+  }
+  /** Draws the three notes of a triad, stacked on one position like a real chord. */
+  function drawTrio(svg, notes) {
+    const st = staff(svg, { clef: "treble", width: 340 });
+    notes.forEach((p) => st.note(p, 180, { stem: false, accX: 161 }));
+  }
+
+  // ---- playground ----
+  const ROOTS = [];
+  for (const L of ["C", "D", "E", "F", "G", "A", "B"]) ROOTS.push(pitch(L, 4));
+  let pmode = store("ch-pmode", "har", ["har", "mel"]);
+  function fillSelects() {
+    const r = $("root");
+    const cur = r.value || "0";
+    r.innerHTML = ROOTS.map((p, i) => `<option value="${i}">${nm(letterOf(p))}4</option>`).join("");
+    r.value = cur;
+    const v = $("chal");
+    const curv = v.value || "maj";
+    v.innerHTML = CHORDS.map((ch) => `<option value="${ch.id}">${ch.name}</option>`).join("");
+    v.value = curv;
+  }
+  function playground(playSound) {
+    const root = ROOTS[+$("root").value];
+    const ch = byId[$("chal").value];
+    const notes = triad(root, ch);
+    if (!notes) {
+      $("pname").textContent = "Dit akkoord heeft hier een dubbel kruis of dubbele mol nodig. Kies een andere grondtoon.";
+      staff($("pstaff"), { clef: "treble", width: 340 }).note(root, 180, { stem: false, accX: 161 });
+      return;
+    }
+    drawTrio($("pstaff"), notes);
+    $("pname").textContent = `${notes.map((p) => pitchName(p)).join(" – ")}: ${ch.name}`;
+    if (playSound) playChord(root, notes, pmode === "mel");
+  }
+  $("root").onchange = () => playground(false);
+  $("chal").onchange = () => playground(false);
+  $("play").onclick = () => playground(true);
+  seg($("pmode"), pmode, (v) => { pmode = v; save("ch-pmode", v); });
+
+  bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); });
+  function showRowQuiet() {
+    $("tbl").querySelectorAll("tbody tr").forEach((r) => r.classList.toggle("on", r.dataset.id === rowSel.id));
+    const notes = triad(C4, rowSel);
+    if (notes) drawTrio($("tstaff"), notes);
+  }
+  fillSelects(); tableRows(); showRowQuiet(); playground(false);
+  if (document.fonts && document.fonts.load) document.fonts.load("72px 'Noto Music'", "\u{1D11E}").then(() => { showRowQuiet(); playground(false); }).catch(() => {});
+</script>

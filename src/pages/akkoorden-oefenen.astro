@@ -1,0 +1,212 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/components.css";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Base title="Akkoorden oefenen" description="Benoem een akkoord op de notenbalk of op gehoor. Akkoorden die je mist komen vaker terug.">
+  <main>
+    <header>
+      <h1>Akkoorden oefenen</h1>
+      <p class="muted">Benoem het akkoord op de balk of op gehoor. Twijfel je over de soort, lees het dan na op <a href={`${base}/akkoorden`}>Akkoorden</a>.</p>
+    </header>
+
+    <div class="grp"><span class="lab">Noten</span>
+      <div class="seg" id="names" role="group" aria-label="Notennamen">
+        <button type="button" data-n="do">Do Re Mi</button><button type="button" data-n="abc">ABC</button>
+      </div></div>
+
+    <section class="box" aria-labelledby="h-oef">
+      <h2 id="h-oef">Kies een oefening</h2>
+      <div class="bar">
+        <div class="grp"><span class="lab">Oefening</span><div class="seg" id="omode" role="group" aria-label="Oefening">
+          <button type="button" data-v="staff">Op de balk</button><button type="button" data-v="ear">Op gehoor</button></div></div>
+        <div class="grp"><span class="lab">Moeilijkheid</span><div class="seg" id="olevel" role="group" aria-label="Moeilijkheid">
+          <button type="button" data-v="basic">Groot en klein</button><button type="button" data-v="all">Alle soorten</button></div></div>
+        <div class="grp"><span class="lab">Zwakke plekken</span><div class="seg" id="ofocus" role="group" aria-label="Vaker herhalen wat fout ging">
+          <button type="button" data-v="on">Vaker</button><button type="button" data-v="off">Uit</button><button type="button" data-v="reset">Wis</button></div></div>
+      </div>
+      <details id="cpickbox">
+        <summary>Akkoorden kiezen <span class="muted" id="cpickn"></span></summary>
+        <p class="muted" id="cpickhint"></p>
+        <div id="cpick"></div>
+      </details>
+      <h3 id="oq"></h3>
+      <div class="staffwrap" id="osw"><svg id="ostaff" role="img" aria-label="Akkoord om te benoemen"></svg></div>
+      <button type="button" class="go sec" id="replay" hidden>▶ Nog eens horen</button>
+      <div class="opts" id="oopts"></div>
+      <div class="fb" id="ofb" aria-live="polite"></div>
+      <div class="stats" id="ostats"></div>
+    </section>
+  </main>
+</Base>
+
+<style is:global>
+  #cpickbox { margin-top: 10px; }
+  #cpickbox > summary { cursor: pointer; font: 600 15px var(--body); list-style: none; }
+  #cpickbox > summary::-webkit-details-marker { display: none; }
+  #cpickbox > summary::after { content: " ▾"; }
+  #cpickbox[open] > summary::after { content: " ▴"; }
+  #cpickhint { margin-top: 8px; }
+  #cpick { display: flex; flex-wrap: wrap; gap: 6px; }
+  #cpick button { font: 600 14px var(--body); background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 14px; cursor: pointer; opacity: 0.45; }
+  #cpick button[aria-pressed="true"] { border-color: var(--violet); box-shadow: inset 0 0 0 2px var(--violet); opacity: 1; }
+</style>
+
+<script>
+  import { $, nm, bindNames, pitch, playPitch, stopSound, staff, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName, midi } from "../lib/music.js";
+  import { CHORDS, byId, triad } from "../lib/chords.js";
+
+  // ---- exercise ----
+  let omode = store("ch-omode", "staff", ["staff", "ear"]);
+  // A hash (#balk, #gehoor) opens the page straight into that exercise mode.
+  const hm = { balk: "staff", gehoor: "ear" }[location.hash.slice(1)];
+  if (hm && hm !== omode) { omode = hm; save("ch-omode", omode); }
+  let olevel = store("ch-olevel", "basic", ["basic", "all"]);
+  const stats = makeStats($("ostats"), "ch-best");
+  let q = null;
+  // Chords you missed come up more often: weight 1 + 3 per open miss; a right answer pays one miss back.
+  let again = store("ch-focus", "on", ["on", "off"]) === "on";
+  let weak = {};
+  try { const w = JSON.parse(localStorage.getItem("ch-weak") || "{}"); if (w && typeof w === "object") weak = w; } catch (e) {}
+  function pickChord() {
+    const chs = pool();
+    if (!again) return chs[rnd(chs.length)];
+    const ws = chs.map((ch) => 1 + 3 * (weak[ch.id] || 0));
+    let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < chs.length; i++) { r -= ws[i]; if (r < 0) return chs[i]; }
+    return chs[chs.length - 1];
+  }
+  /** "Wis" does nothing while no misses are recorded, so it is disabled then. */
+  function syncWipe() {
+    const b = document.querySelector('#ofocus [data-v="reset"]');
+    if (b) (b as HTMLButtonElement).disabled = !Object.keys(weak).length;
+  }
+  function track(id, ok) {
+    const w = weak[id] || 0, n = ok ? Math.max(0, w - 1) : Math.min(5, w + 2);
+    if (n) weak[id] = n; else delete weak[id];
+    save("ch-weak", JSON.stringify(weak));
+    syncWipe();
+  }
+  // The chord chips decide what is asked; the difficulty buttons are presets that set the whole set.
+  const levelKeys = (lv) => (lv === "basic" ? ["maj", "min"] : CHORDS.map((c) => c.id));
+  function loadPick() {
+    try {
+      const v = JSON.parse(localStorage.getItem("ch-pick") || "null");
+      if (Array.isArray(v)) { const s = new Set(v.filter((id) => byId[id])); if (s.size) return s; }
+    } catch (e) {}
+    return new Set(levelKeys(olevel));
+  }
+  let pick = loadPick();
+  const savePick = () => save("ch-pick", JSON.stringify([...pick]));
+  function pool() {
+    const all = CHORDS.filter((ch) => pick.has(ch.id));
+    return all.length ? all : [byId.maj];
+  }
+  function make() {
+    for (let t = 0; t < 200; t++) {
+      const ch = pickChord();
+      // root: any natural white key around the staff, so the whole triad fits the treble staff
+      const root = { d: pitch("C", 4).d + rnd(8) - 1, alter: 0 };
+      const notes = triad(root, ch);
+      if (!notes) continue;
+      if (q && q.ch.id === ch.id && q.root.d === root.d) continue;
+      return { ch, root, notes, done: false };
+    }
+  }
+  function options() {
+    // all four names stay on the table: the exercise is hearing or seeing which one it is
+    return shuffle([...CHORDS]);
+  }
+  function hear() {
+    stopSound();
+    q.notes.forEach((p) => playPitch(p, 0, 2.0, 0.34));
+  }
+  function explain() {
+    const ch = q.ch;
+    const names = q.notes.map((p) => pitchName(p)).join(" – ");
+    const t3 = midi(q.notes[1]) - midi(q.notes[0]), t5 = midi(q.notes[2]) - midi(q.notes[1]);
+    return `${names}: van ${pitchName(q.root)} een ${t3 === 4 ? "grote" : "kleine"} terts (${t3} halve tonen) en daar bovenop een ${t5 === 4 ? "grote" : "kleine"} terts (${t5} halve tonen): dat is ${ch.text}, dus een ${ch.name} akkoord.`;
+  }
+  function result() {
+    markOptions($("oopts"), q.ch.id, q.picked);
+    const ok = q.picked === q.ch.id;
+    feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${q.ch.name} akkoord.`, explain(), next);
+    if (omode === "ear") { $("osw").hidden = false; drawTrio(); }
+  }
+  function drawTrio() {
+    const st = staff($("ostaff"), { clef: "treble", width: 340 });
+    q.notes.forEach((p) => st.note(p, 180, { stem: false, accX: 161 }));
+  }
+  function render() {
+    $("oq").textContent = omode === "staff" ? "Welk akkoord zie je?" : "Welk akkoord hoor je?";
+    $("osw").hidden = omode === "ear" && !q.done;
+    $("replay").hidden = omode === "staff";
+    $("ostaff").classList.toggle("pick", false);
+    if (!$("osw").hidden) drawTrio();
+    const o = $("oopts");
+    o.innerHTML = "";
+    q.opts = q.opts || options();
+    q.opts.forEach((ch) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.v = ch.id;
+      b.textContent = ch.name;
+      b.onclick = () => answer(ch.id);
+      o.append(b);
+    });
+    $("ofb").innerHTML = "";
+    if (q.done) result();
+  }
+  function answer(id) {
+    if (q.done) return;
+    q.done = true;
+    q.picked = id;
+    track(q.ch.id, id === q.ch.id);
+    stats.record(id === q.ch.id);
+    result();
+  }
+  function next() { q = make(); render(); hear(); }
+  $("replay").onclick = hear;
+  seg($("omode"), omode, (v) => { omode = v; save("ch-omode", v); drawChips(); q = make(); render(); hear(); });
+  seg($("olevel"), olevel, (v) => { olevel = v; save("ch-olevel", v); pick = new Set(levelKeys(v)); savePick(); drawChips(); q = make(); render(); hear(); });
+  /** The difficulty button stays pressed only while the picked chords are exactly that level. */
+  function syncLevel() {
+    const same = (lv) => { const k = levelKeys(lv); return k.length === pick.size && k.every((x) => pick.has(x)); };
+    document.querySelectorAll("#olevel button").forEach((b) => b.setAttribute("aria-pressed", String(same(b.dataset.v))));
+  }
+  function drawChips() {
+    const host = $("cpick");
+    host.innerHTML = "";
+    CHORDS.forEach((ch) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = ch.name;
+      b.setAttribute("aria-pressed", String(pick.has(ch.id)));
+      b.onclick = () => {
+        if (pick.has(ch.id)) { if (pick.size === 1) return; pick.delete(ch.id); } else pick.add(ch.id);
+        savePick();
+        drawChips();
+        q = make(); render(); hear();
+      };
+      host.append(b);
+    });
+    $("cpickn").textContent = `(${pick.size} van ${CHORDS.length})`;
+    $("cpickhint").textContent = "Tik een akkoord aan of uit. Er blijft er altijd minstens één aan.";
+    syncLevel();
+  }
+  drawChips();
+  const ofocus = $("ofocus");
+  seg(ofocus, again ? "on" : "off", (v) => { again = v === "on"; save("ch-focus", v); });
+  // "Wis" is an action, not a choice: it clears the misses and keeps the on/off pressed state.
+  ofocus.querySelector('[data-v="reset"]').onclick = () => {
+    weak = {};
+    syncWipe();
+    try { localStorage.removeItem("ch-weak"); } catch (e) {}
+  };
+  ofocus.querySelector('[data-v="reset"]').setAttribute("aria-pressed", "false");
+  syncWipe();
+
+  bindNames($("names"), () => render());
+  q = make(); render();
+  if (document.fonts && document.fonts.load) document.fonts.load("72px 'Noto Music'", "\u{1D11E}").then(() => { if (!$("osw").hidden) drawTrio(); }).catch(() => {});
+</script>
