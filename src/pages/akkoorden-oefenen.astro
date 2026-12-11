@@ -130,7 +130,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   function result() {
     markOptions($("oopts"), q.ch.id, q.picked);
     const ok = q.picked === q.ch.id;
-    feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${q.ch.name} akkoord.`, explain(), next);
+    // on a miss you can also hear the chord you picked, next to the correct one
+    const extras = [];
+    if (!ok) {
+      const wnotes = triad(q.root, byId[q.picked]);
+      if (wnotes) extras.push({ label: "▶ Jouw keuze", onClick: () => { stopSound(); wnotes.forEach((p) => playPitch(p, 0, 2.0, 0.34)); } });
+    }
+    feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${q.ch.name} akkoord.`, explain(), next, extras);
     if (omode === "ear") { $("osw").hidden = false; drawTrio(); }
   }
   function drawTrio() {

@@ -242,7 +242,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     let text = explain();
     if (!ok) text = `Jij schreef ${full(q.placed)} (rood), het was ${full(q.up)} (paars). ${text}`;
     else if (!exact) text = `Jouw ${full(q.placed)} klinkt hetzelfde, maar bij dit interval schrijf je ${full(q.up)}. ${text}`;
-    feedback($("ofb"), ok, ok ? "Goed gehoord!" : "Niet helemaal.", text, next);
+    // on a miss you can also hear the note you wrote, next to the correct one
+    const extras = ok ? [] : [{ label: "▶ Jouw noot", onClick: () => { stopSound(); playPitch(q.placed, 0, 1.1); playPitch(q.up, 0.7, 1.4); } }];
+    feedback($("ofb"), ok, ok ? "Goed gehoord!" : "Niet helemaal.", text, next, extras);
   }
   function hear() { stopSound(); playPitch(q.low, 0, 1.1); playPitch(q.up, 0.7, 1.4); }
   function explain() {
@@ -255,7 +257,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     if (omode === "dictee") return dicteeResult(midi(q.placed) === midi(q.up));
     markOptions($("oopts"), q.iv.id, q.picked);
     const ok = q.picked === q.iv.id;
-    feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${label(q.iv)}.`, explain(), next);
+    // on a miss you can also hear the interval you picked, next to the correct one
+    const extras = [];
+    if (!ok) {
+      const wup = upper(q.low, byId[q.picked]);
+      if (wup) extras.push({ label: "▶ Jouw keuze", onClick: () => { stopSound(); playPitch(q.low, 0, 1.1); playPitch(wup, 0.7, 1.4); } });
+    }
+    feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${label(q.iv)}.`, explain(), next, extras);
     if (omode === "ear") { $("osw").hidden = false; pair($("ostaff"), q.low, q.up, ok ? {} : { highCls: "target" }); }
   }
   function answer(id) {

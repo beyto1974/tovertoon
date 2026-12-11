@@ -244,8 +244,8 @@ export function makeStats(root, bestKey) {
     },
   };
 }
-/** Shows right/wrong feedback with an explanation and a next button inside `fb`. */
-export function feedback(fb, ok, head, explain, onNext) {
+/** Shows right/wrong feedback with an explanation, optional extra buttons (e.g. "play what you picked") and a next button inside `fb`. */
+export function feedback(fb, ok, head, explain, onNext, extras = []) {
   fb.innerHTML = "";
   const m = document.createElement("div");
   m.className = "msg";
@@ -258,12 +258,23 @@ export function feedback(fb, ok, head, explain, onNext) {
     e.textContent = explain;
     fb.append(e);
   }
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  extras.forEach((x) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "go sec";
+    b.textContent = x.label;
+    b.onclick = x.onClick;
+    bar.append(b);
+  });
   const n = document.createElement("button");
   n.type = "button";
   n.className = "go";
   n.textContent = "Volgende  →";
   n.onclick = onNext;
-  fb.append(n);
+  bar.append(n);
+  fb.append(bar);
   n.focus({ preventScroll: true });
 }
 /** Marks option buttons (data-v) after an answer. */
