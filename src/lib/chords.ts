@@ -1,7 +1,7 @@
 // Shared chord helpers for the Akkoorden pages: the four triads and their correct spelling.
 // A triad stacks two thirds on a root; the chord type is which two thirds those are.
 import { upper } from "./intervals";
-import type { Pitch } from "./music";
+import type { Pitch } from "./pitch";
 
 export interface Chord { id: string; name: string; third: { size: number; semis: number }; fifth: { size: number; semis: number }; text: string; }
 

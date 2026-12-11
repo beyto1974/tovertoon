@@ -1,5 +1,7 @@
 // Rhythm helpers: notation on a single line, bar generation and playback. Time is counted in sixteenths.
-import { el, rnd, shuffle, audio, playMidi, stopSound } from "./music";
+import { audio, playMidi, stopSound } from "./audio";
+import { el } from "./staff";
+import { rnd, shuffle } from "./dom";
 
 export interface REvent { on: number; dur: number; rest?: boolean; tie?: boolean; }
 

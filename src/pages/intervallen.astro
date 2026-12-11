@@ -84,8 +84,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, playMidi, stopSound, staff, store, save, seg, pitchName, midi, freq, el } from "../lib/music";
-  import type { Pitch } from "../lib/music";
+  import { $, store, save } from "../lib/dom";
+import { nm, bindNames } from "../lib/names";
+import { pitch, letterOf, accText, pitchName, midi, freq } from "../lib/pitch";
+import { playPitch, playMidi, stopSound } from "../lib/audio";
+import { seg } from "../lib/practice";
+import { staff, el } from "../lib/staff";
+  import type { Pitch } from "../lib/pitch";
   import type { Iv } from "../lib/intervals";
   import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals";
 

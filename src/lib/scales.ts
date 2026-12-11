@@ -1,11 +1,37 @@
-// Scale names, valid tonics and spelling shared by the scale-building pages.
-import { LETTERS, nm, midi, accText, scalePitches, SCALE_PATTERNS, letterOf } from "./music";
-import type { Pitch } from "./music";
+// Keys and scales: names for a key signature, scale patterns and correctly spelled scale pitches,
+// plus the spelling helpers shared by the scale-building pages.
+import { LETTERS, nm } from "./names";
+import { midi, accText, letterOf } from "./pitch";
+import type { Pitch } from "./pitch";
 
 export interface Tonic { L: string; alter: number; }
 
 export const KIND_NAME: Record<string, string> = { maj: "groot", nat: "natuurlijk klein", har: "harmonisch klein", mel: "melodisch klein" };
 export const stepLabel = (s: number): string => (s === 1 ? "h" : s === 2 ? "H" : "1½");
+
+// ---- keys ----
+const MAJ_S = ["C", "G", "D", "A", "E", "B", "F♯", "C♯"], MIN_S = ["A", "E", "B", "F♯", "C♯", "G♯", "D♯", "A♯"];
+const MAJ_F = ["C", "F", "B♭", "E♭", "A♭", "D♭", "G♭", "C♭"], MIN_F = ["A", "D", "G", "C", "F", "B♭", "E♭", "A♭"];
+/** Key names for a signature: v > 0 sharps, v < 0 flats. */
+export const keyNames = (v: number): Record<string, string> => (v >= 0 ? { maj: MAJ_S[v], min: MIN_S[v] } : { maj: MAJ_F[-v], min: MIN_F[-v] });
+export const splitName = (n: string): { letter: string; alter: number } => ({ letter: n[0], alter: n.endsWith("♯") ? 1 : n.endsWith("♭") ? -1 : 0 });
+
+// ---- scales ----
+export const SCALE_PATTERNS: Record<string, number[]> = {
+  maj: [0, 2, 4, 5, 7, 9, 11, 12],
+  nat: [0, 2, 3, 5, 7, 8, 10, 12],
+  har: [0, 2, 3, 5, 7, 8, 11, 12],
+  mel: [0, 2, 3, 5, 7, 9, 11, 12],
+};
+const semisOf = (p: Pitch) => [0, 2, 4, 5, 7, 9, 11][((p.d % 7) + 7) % 7] + 12 * Math.floor(p.d / 7);
+/** Eight pitches of a scale starting on tonic (spelled correctly, one letter per degree). */
+export function scalePitches(tonic: Pitch, kind: string): Pitch[] {
+  const base = semisOf(tonic) + tonic.alter;
+  return SCALE_PATTERNS[kind].map((s, i) => {
+    const d = tonic.d + i;
+    return { d, alter: base + s - semisOf({ d } as Pitch) };
+  });
+}
 
 // Valid tonics: every degree can be spelled with at most one accidental.
 export const TONICS: Tonic[] = [];

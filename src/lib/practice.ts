@@ -1,5 +1,8 @@
-// Shared scaffolding for the exercise pages: weak-spot repetition and the chip picker.
-import { save } from "./music";
+// Shared scaffolding for the exercise pages: weak-spot repetition, the chip picker,
+// score keeping, feedback and the segmented toggle control.
+import { save, store } from "./dom";
+
+export interface ExtraButton { label: string; onClick: () => void; }
 
 export interface WeakApi {
   get(): Record<string, number>;
@@ -61,4 +64,68 @@ export function chipPicker(host: HTMLElement, countEl: HTMLElement, items: { id:
     countEl.textContent = `(${pick.size} van ${items.length})`;
   };
   draw();
+}
+
+// ---- score, feedback and toggles ----
+export function makeStats(root: HTMLElement, bestKey: string): { record(ok: boolean): void } {
+  let score = 0, rounds = 0, streak = 0, best = Number(store(bestKey, "0")) || 0;
+  const draw = () => {
+    root.innerHTML = `<div class="stat"><small>Score</small><b>${score}/${rounds}</b></div><div class="stat"><small>Reeks</small><b>${streak}</b></div><div class="stat"><small>Beste reeks</small><b>${best}</b></div>`;
+  };
+  draw();
+  return {
+    record(ok) {
+      rounds++;
+      if (ok) { score++; streak++; best = Math.max(best, streak); save(bestKey, String(best)); } else streak = 0;
+      draw();
+    },
+  };
+}
+/** Shows right/wrong feedback with an explanation, optional extra buttons (e.g. "play what you picked") and a next button inside `fb`. */
+export function feedback(fb: HTMLElement, ok: boolean, head: string, explain?: string, onNext?: () => void, extras: ExtraButton[] = []): void {
+  fb.innerHTML = "";
+  const m = document.createElement("div");
+  m.className = "msg";
+  m.style.color = ok ? "var(--good)" : "var(--bad)";
+  m.textContent = head;
+  fb.append(m);
+  if (explain) {
+    const e = document.createElement("p");
+    e.className = "muted";
+    e.textContent = explain;
+    fb.append(e);
+  }
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  extras.forEach((x) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "go sec";
+    b.textContent = x.label;
+    b.onclick = x.onClick;
+    bar.append(b);
+  });
+  const n = document.createElement("button");
+  n.type = "button";
+  n.className = "go";
+  n.textContent = "Volgende  →";
+  n.onclick = onNext;
+  bar.append(n);
+  fb.append(bar);
+  n.focus({ preventScroll: true });
+}
+/** Marks option buttons (data-v) after an answer. */
+export function markOptions(box: HTMLElement, correct: string | number, picked: string | number | null): void {
+  ([...box.children] as HTMLButtonElement[]).forEach((b) => {
+    b.disabled = true;
+    if (b.dataset.v === String(correct)) b.classList.add("right");
+    else if (b.dataset.v === String(picked)) b.classList.add("wrong");
+  });
+}
+export function seg(box: HTMLElement, value: string, fn: (v: string) => void): void {
+  const sync = (v: string): void => box.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  box.querySelectorAll("button").forEach((b) => {
+    b.onclick = () => { sync(b.dataset.v); fn(b.dataset.v); };
+  });
+  sync(value);
 }

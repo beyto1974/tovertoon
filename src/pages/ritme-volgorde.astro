@@ -107,7 +107,9 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, store, save, seg, rnd, shuffle, makeStats, feedback, audio, stopSound } from "../lib/music";
+  import { $, store, save, shuffle } from "../lib/dom";
+import { audio, stopSound } from "../lib/audio";
+import { seg, makeStats, feedback } from "../lib/practice";
   import { drawRhythm, playLine, METERS, cellPool, toEvents } from "../lib/rhythm";
 
   const idOf = (cell: number[]) => meter + ":" + cell.join(",");

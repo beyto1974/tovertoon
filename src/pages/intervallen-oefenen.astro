@@ -73,10 +73,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, playMidi, stopSound, staff, keyboard, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music";
+  import { $, store, save, rnd, shuffle } from "../lib/dom";
+import { keyboard } from "../lib/keyboard";
+import { LETTERS, nm, bindNames } from "../lib/names";
+import { pitch, octaveOf, midi, pitchName } from "../lib/pitch";
+import { playPitch, playMidi, stopSound } from "../lib/audio";
+import { seg, makeStats, feedback, markOptions } from "../lib/practice";
+import { staff, CLEFS, STAFF_BOTTOM, GAP } from "../lib/staff";
   import { IV, BASIC, byId, upper, pair, resolveSongs } from "../lib/intervals";
   import { weakTracker, chipPicker } from "../lib/practice";
-  import type { Pitch } from "../lib/music";
+  import type { Pitch } from "../lib/pitch";
   import type { Iv } from "../lib/intervals";
 
   // ---- exercise ----

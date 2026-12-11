@@ -1,6 +1,8 @@
 // The interval catalogue and the drawing helpers the interval pages share.
-import { SEMI, staff } from "./music";
-import type { Pitch, StaffApi } from "./music";
+import { SEMI } from "./pitch";
+import { staff } from "./staff";
+import type { Pitch } from "./pitch";
+import type { StaffApi } from "./staff";
 
 export interface Iv { id: string; size: number; semis: number; name: string; short: string; }
 export interface Song { title: string; notes: [number, number][]; }

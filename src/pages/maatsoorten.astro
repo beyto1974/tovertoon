@@ -124,7 +124,7 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .combo .dashline{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 4}
 </style>
 <script>
-import { audio, playMidi, stopSound } from "../lib/music";
+import { audio, playMidi, stopSound } from "../lib/audio";
 const $=(id: string): any=>document.getElementById(id);
 // Time is counted in sixteenths. groups = group sizes in pulses; fine = subdivision cell length.
 const SIGS: Record<string, any>={

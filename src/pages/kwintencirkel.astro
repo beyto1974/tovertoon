@@ -81,7 +81,12 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, nm, bindNames, keyNames, splitName, scalePitches, playSequence, staff, store, save, seg, rnd, makeStats, feedback, el } from "../lib/music";
+  import { $, store, save, rnd } from "../lib/dom";
+import { keyNames, splitName, scalePitches } from "../lib/scales";
+import { nm, bindNames } from "../lib/names";
+import { playSequence } from "../lib/audio";
+import { seg, makeStats, feedback } from "../lib/practice";
+import { staff, el } from "../lib/staff";
 
   // Position i (0 = C at the top, clockwise). Outer ring: majors, inner ring: parallel minors.
   const defaultSig = (p: number): number => (p <= 6 ? p : p - 12); // positions 5 and 6 default to sharps, 7 to flats

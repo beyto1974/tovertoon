@@ -121,7 +121,9 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, rnd, store, save, seg, makeStats, feedback, audio, stopSound } from "../lib/music";
+  import { $, rnd, store, save } from "../lib/dom";
+import { audio, stopSound } from "../lib/audio";
+import { seg, makeStats, feedback } from "../lib/practice";
   import { drawRhythm, playLine, METERS, cellPool, cellsOf, toEvents, sounds } from "../lib/rhythm";
 
   // [length in sixteenths, button text, spoken name]

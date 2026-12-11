@@ -18,19 +18,28 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
 
 ## Architecture
 
-- `src/pages/*.astro` — one file per page; HTML template + inline `<script>` (module, bundled).
+- `src/pages/*.astro` — one file per page; HTML template + inline `<script>` (module, bundled). Page scripts longer than ~300 lines live in `src/lib/<page>.ts` as an `init<Page>()` function (see `dictee.astro` → `lib/dictee.ts`); the page keeps markup, styles and a bootstrap call.
 - `src/layouts/Base.astro` — shell, theme toggle, CSP meta. **New pages must be registered here** (nav group) and in `src/pages/index.astro` (cards).
 - `src/lib/*.ts` — TypeScript. `astro check` runs in the build and catches missing imports/identifiers; keep it at 0 errors.
-- `src/lib/music.ts` — notes/pitches, staff drawing (`staff()`, `pair()` helpers live in intervals.ts), stats/feedback helpers, and the Web Audio synth (`audio()`, `playMidi()`, `stopSound()`). Synth must stay sample-free: CSP allows `self` only.
-- `src/lib/intervals.ts` — interval table + `SONGS`: public-domain reference melodies as `[semitone offset, beats]` arrays. Do not add copyrighted songs.
-- `src/lib/chords.ts` — the four triads and correct spelling (`triad()` returns null on double accidentals).
-- `src/lib/practice.ts` — shared exercise scaffolding: `weakTracker()` (misses repeat more often) and `chipPicker()` (which intervals/chords are asked).
-- localStorage keys are page-prefixed (`iv-` intervals, `ch-` chords, `theme`, `tt-names`).
+- `src/lib/` module map — import from the module that owns the helper, never re-add a grab-bag hub:
+  - `dom.ts` — `$` (getElementById), `rnd`, `shuffle`, `store`/`save` (localStorage).
+  - `names.ts` — `LETTERS`, `SOLFEGE`, note-name mode (Do Re Mi vs ABC): `nm`, `bindNames`.
+  - `pitch.ts` — the `Pitch` type and conversions: `pitch`, `letterOf`, `octaveOf`, `midi`, `accText`, `pitchName`, `freq`.
+  - `audio.ts` — the Web Audio synth: `audio`, `playMidi`, `playPitch`, `playSequence`, `stopSound`. Synth must stay sample-free: CSP allows `self` only.
+  - `staff.ts` — SVG staff drawing: `el`, `staff()`, `CLEFS`, `GAP`, `STAFF_BOTTOM`, `yOf`, `accGlyph`.
+  - `keyboard.ts` — the two-octave SVG piano (`keyboard()`).
+  - `scales.ts` — key names and scale patterns/spellings: `keyNames`, `SCALE_PATTERNS`, `scalePitches`, tonic helpers.
+  - `practice.ts` — exercise scaffolding: `weakTracker()`, `chipPicker()`, `makeStats()`, `feedback()`, `markOptions()`, `seg()`.
+  - `intervals.ts` — interval table + `SONGS`: public-domain reference melodies as `[semitone offset, beats]` arrays. Do not add copyrighted songs.
+  - `chords.ts` — the four triads and correct spelling (`triad()` returns null on double accidentals).
+  - `rhythm.ts` — one-line rhythm notation, bar generation and rhythm playback.
+  - `<page>.ts` — page scripts extracted from oversized pages (`dictee.ts`).
+- localStorage keys are page-prefixed (`iv-` intervals, `ch-` chords, `dt-` dictee, `theme`, `tt-names`).
 
 ## Gotchas
 
 - In Astro templates `{}` starts an expression — escape literal braces as `&#123;` `&#125;`.
-- `playMidi` must be imported per page; importing `music.ts` helpers individually is the pattern.
+- Import helpers from the module that owns them (see the module map above); `playMidi` must be imported per page.
 - TypeScript: libs are fully typed; page scripts are checked with `noImplicitAny` but `strictNullChecks` is deliberately off (16 legacy page scripts). `$()` is typed `(id: string): any` on purpose — pages mix HTML and SVG calls on the same element. Imports are extensionless (`../lib/music`, no `.js`).
 - `<script is:inline>` blocks are plain JavaScript — no type annotations there.
 - Exercise pages: modes are `seg()` toggles + deep links via `location.hash` (`#balk`, `#gehoor`, …); keep that pattern for new exercise pages.

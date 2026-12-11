@@ -44,7 +44,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, store, save, seg, makeStats, feedback, shuffle, audio } from "../lib/music";
+  import { $, store, save, shuffle } from "../lib/dom";
+import { audio } from "../lib/audio";
+import { seg, makeStats, feedback } from "../lib/practice";
   import { drawRhythm, makeBar, distractors, playBar, signature, syllable } from "../lib/rhythm";
   import type { REvent } from "../lib/rhythm";
 

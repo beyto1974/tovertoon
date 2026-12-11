@@ -37,9 +37,9 @@ npm run preview   # serve dist/ locally
 
 - `src/layouts/Base.astro`: document shell, navigation, footer, font imports.
 - `src/styles/global.css`: design tokens (light and dark) and the site chrome. Pages reuse these tokens.
-- `src/lib/music.js` and `src/lib/rhythm.js`: shared helpers for the newer lessons (note names, pitches, staff and keyboard drawing, tones, practice helpers, one-line rhythm notation and bar generation).
+- `src/lib/*.ts`: shared TypeScript helpers, one concern per module — `pitch.ts` (pitch conversions), `names.ts` (note naming), `audio.ts` (the Web Audio synth), `staff.ts` and `keyboard.ts` (SVG drawing), `scales.ts`, `intervals.ts`, `chords.ts`, `rhythm.ts` (notation and bars), `practice.ts` (exercise scaffolding) and `dom.ts` (small DOM/localStorage utilities). The melody dictation logic lives in `src/lib/dictee.ts`.
 - `src/styles/components.css`: shared UI building blocks for the newer lessons.
-- `src/pages/*.astro`: one file per page. Page-specific CSS is global to that page (`is:global`) because much of the markup is built by the page's own script. Scripts are `is:inline` so they run unchanged.
+- `src/pages/*.astro`: one file per page. Page-specific CSS is global to that page (`is:global`) because much of the markup is built by the page's own script. Most scripts are bundled modules; a few small pages keep them `is:inline`.
 - Fonts are self-hosted through `@fontsource` packages (Bricolage Grotesque, DM Sans, Noto Music), so the site makes no requests to Google.
 - Audio is synthesized with the Web Audio API. It only starts after a click.
 

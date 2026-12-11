@@ -105,7 +105,12 @@ summary.cfg{display:none}
 </style>
 
 <script>
-  import { $, LETTERS, SEMI, nm, bindNames, midi, pitch, playMidi, stopSound, keyboard, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music";
+  import { $, store, save, rnd } from "../lib/dom";
+import { keyboard } from "../lib/keyboard";
+import { LETTERS, nm, bindNames } from "../lib/names";
+import { playMidi, stopSound } from "../lib/audio";
+import { seg, makeStats, feedback, markOptions } from "../lib/practice";
+import { SEMI, midi, pitch } from "../lib/pitch";
 
   // up/down: semitones above the tonic; deg: letter steps above the tonic's letter (null = no note names).
   const TYPES: Record<string, any> = {

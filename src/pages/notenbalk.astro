@@ -73,8 +73,13 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, LETTERS, SEMI, nm, bindNames, pitch, letterOf, octaveOf, midi, playPitch, stopSound, staff, CLEFS, GAP, STAFF_BOTTOM, yOf, el, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music";
-  import type { Pitch } from "../lib/music";
+  import { $, store, save, rnd } from "../lib/dom";
+import { LETTERS, nm, bindNames } from "../lib/names";
+import { playPitch, stopSound } from "../lib/audio";
+import { seg, makeStats, feedback, markOptions } from "../lib/practice";
+import { pitch, letterOf, octaveOf, midi } from "../lib/pitch";
+import { staff, CLEFS, GAP, STAFF_BOTTOM, yOf, el } from "../lib/staff";
+  import type { Pitch } from "../lib/pitch";
   const hear = (p: Pitch) => { stopSound(); playPitch(p); }; // a new note cuts the one still ringing
 
   let vclef = store("nb-vclef", "treble", ["treble", "bass"]);
