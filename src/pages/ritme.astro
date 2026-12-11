@@ -53,8 +53,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $ } from "../lib/music.js";
-  import { drawRhythm, playBar } from "../lib/rhythm.js";
+  import { $ } from "../lib/music";
+  import { drawRhythm, playBar } from "../lib/rhythm";
 
   // ---- note values ----
   const VALUES = [
@@ -77,9 +77,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   });
 
   // ---- dot and tie figures ----
-  drawRhythm($("dot"), [{ on: 0, dur: 12, rest: false }, { on: 12, dur: 4, rest: false }], { W: 300, total: 16 });
-  drawRhythm($("tie"), [{ on: 0, dur: 4, rest: false, tie: true }, { on: 4, dur: 4, rest: false }], { W: 300, total: 16 });
-  const blip = (ev) => playBar(ev, 70, false);
+  drawRhythm($("dot") as unknown as SVGSVGElement, [{ on: 0, dur: 12, rest: false }, { on: 12, dur: 4, rest: false }], { W: 300, total: 16 });
+  drawRhythm($("tie") as unknown as SVGSVGElement, [{ on: 0, dur: 4, rest: false, tie: true }, { on: 4, dur: 4, rest: false }], { W: 300, total: 16 });
+  const blip = (ev: any[]) => playBar(ev, 70, false);
   $("pdot").onclick = () => blip([{ on: 0, dur: 12, rest: false }, { on: 12, dur: 4, rest: false }]);
   $("ptie").onclick = () => blip([{ on: 0, dur: 8, rest: false }]);
 

@@ -73,11 +73,12 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, LETTERS, SEMI, nm, bindNames, pitch, letterOf, octaveOf, midi, playPitch, stopSound, staff, CLEFS, GAP, STAFF_BOTTOM, yOf, el, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music.js";
-  const hear = (p) => { stopSound(); playPitch(p); }; // a new note cuts the one still ringing
+  import { $, LETTERS, SEMI, nm, bindNames, pitch, letterOf, octaveOf, midi, playPitch, stopSound, staff, CLEFS, GAP, STAFF_BOTTOM, yOf, el, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music";
+  import type { Pitch } from "../lib/music";
+  const hear = (p: Pitch) => { stopSound(); playPitch(p); }; // a new note cuts the one still ringing
 
   let vclef = store("nb-vclef", "treble", ["treble", "bass"]);
-  let vsel = null;
+  let vsel: any = null;
 
   // ---- explore ----
   function drawVerken() {
@@ -92,7 +93,7 @@ import "../styles/components.css";
       $("vstaff").append(r);
     }
     if (vsel !== null) {
-      const p = { d: vsel, alter: 0 };
+      const p: Pitch = { d: vsel, alter: 0 };
       st.note(p, nx, { stem: false });
       $("vname").textContent = nm(letterOf(p)) + octaveOf(p);
     } else $("vname").textContent = "Klik op een lijn of ruimte";
@@ -100,31 +101,31 @@ import "../styles/components.css";
     ($("lower") as HTMLButtonElement).disabled = vsel !== null && vsel <= c.d0 - 6;
     ($("higher") as HTMLButtonElement).disabled = vsel !== null && vsel >= c.d0 + 14;
   }
-  function select(d) {
+  function select(d: number) {
     vsel = d;
     drawVerken();
     hear({ d, alter: 0 });
   }
   seg($("vclef"), vclef, (v) => { vclef = v; save("nb-vclef", v); vsel = null; drawVerken(); });
   // Keyboard and touch alternative to clicking the thin lines: step one position up or down.
-  function stepNote(delta) {
+  function stepNote(delta: number) {
     const c = CLEFS[vclef];
     const next = vsel === null ? pitch("C", 4).d : Math.min(c.d0 + 14, Math.max(c.d0 - 6, vsel + delta));
     select(next);
   }
   $("lower").onclick = () => stepNote(-1);
   $("higher").onclick = () => stepNote(1);
-  $("vstaff").addEventListener("keydown", (e) => {
+  $("vstaff").addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); stepNote(e.key === "ArrowUp" ? 1 : -1); }
   });
   $("middle").onclick = () => { vsel = pitch("C", 4).d; drawVerken(); hear({ d: vsel, alter: 0 }); };
 
   // ---- tables ----
   function tables() {
-    const list = (clef, lines) => {
+    const list = (clef: string, lines: boolean) => {
       const d0 = CLEFS[clef].d0;
-      const out = [];
-      for (let i = 0; i < 5; i++) out.push(nm(letterOf({ d: d0 + (lines ? 2 * i : 2 * i + 1) })));
+      const out: string[] = [];
+      for (let i = 0; i < 5; i++) out.push(nm(letterOf({ d: d0 + (lines ? 2 * i : 2 * i + 1) } as Pitch)));
       return out.slice(0, lines ? 5 : 4).join(" – ");
     };
     $("tl").textContent = list("treble", true);
@@ -137,9 +138,9 @@ import "../styles/components.css";
   let oclef = store("nb-oclef", "treble", ["treble", "bass", "both"]);
   let orange = store("nb-orange", "in", ["in", "ledger"]);
   const stats = makeStats($("ostats"), "nb-best");
-  let q = null;
-  function ordinal(n) { return n + "e"; }
-  function where(clef, d) {
+  let q: any = null;
+  function ordinal(n: number) { return n + "e"; }
+  function where(clef: string, d: number) {
     const s = d - CLEFS[clef].d0;
     if (s >= 0 && s <= 8) return s % 2 === 0 ? `op de ${ordinal(s / 2 + 1)} lijn van onder` : `in de ${ordinal((s + 1) / 2)} ruimte van onder`;
     if (s < 0) return s % 2 === 0 ? `op het ${ordinal(-s / 2)} hulplijntje onder de balk` : (s === -1 ? "net onder de balk" : `onder het ${ordinal((-s - 1) / 2)} hulplijntje`);
@@ -159,10 +160,10 @@ import "../styles/components.css";
     st.note({ d: q.d, alter: 0 }, 200, { stem: false });
     const o = $("oopts");
     o.innerHTML = "";
-    LETTERS.forEach((L, i) => {
+    LETTERS.forEach((L: string, i: number) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.dataset.v = i;
+      b.dataset.v = String(i);
       b.textContent = nm(L);
       b.onclick = () => answer(i);
       o.append(b);
@@ -174,10 +175,10 @@ import "../styles/components.css";
     const correct = ((q.d % 7) + 7) % 7;
     markOptions($("oopts"), correct, q.picked);
     const ok = q.picked === correct;
-    const name = nm(LETTERS[correct]) + octaveOf({ d: q.d });
+    const name = nm(LETTERS[correct]) + octaveOf({ d: q.d } as Pitch);
     feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was ${name}.`, `${name} staat ${where(q.clef, q.d)} in de ${q.clef === "treble" ? "G" : "F"}-sleutel.`, next);
   }
-  function answer(i) {
+  function answer(i: number) {
     if (q.done) return;
     q.done = true;
     q.picked = i;

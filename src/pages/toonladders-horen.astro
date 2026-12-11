@@ -105,10 +105,10 @@ summary.cfg{display:none}
 </style>
 
 <script>
-  import { $, LETTERS, SEMI, nm, bindNames, midi, pitch, playMidi, stopSound, keyboard, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music.js";
+  import { $, LETTERS, SEMI, nm, bindNames, midi, pitch, playMidi, stopSound, keyboard, store, save, seg, rnd, makeStats, feedback, markOptions } from "../lib/music";
 
   // up/down: semitones above the tonic; deg: letter steps above the tonic's letter (null = no note names).
-  const TYPES = {
+  const TYPES: Record<string, any> = {
     maj: { name: "groot", up: [0, 2, 4, 5, 7, 9, 11, 12], deg: [0, 1, 2, 3, 4, 5, 6, 7],
       why: "De terts is groot: twee hele tonen boven de grondtoon. De halve tonen liggen tussen de 3e en 4e trap en tussen de 7e en 8e trap. Dat geeft het open, vrolijke geluid." },
     nat: { name: "klein natuurlijk", up: [0, 2, 3, 5, 7, 8, 10, 12], deg: [0, 1, 2, 3, 4, 5, 6, 7],
@@ -124,24 +124,24 @@ summary.cfg{display:none}
     pen: { name: "pentatonisch", up: [0, 2, 4, 7, 9, 12], deg: [0, 1, 2, 4, 5, 7],
       why: "Vijf tonen per octaaf: groot zonder de 4e en 7e trap. Er zit geen halve toon in, dus het klinkt open en zonder spanning." },
   };
-  const POOLS = { two: ["maj", "nat"], four: ["maj", "nat", "har", "mel"], all: ["maj", "nat", "har", "mel", "chr", "hel", "pen"] };
+  const POOLS: Record<string, string[]> = { two: ["maj", "nat"], four: ["maj", "nat", "har", "mel"], all: ["maj", "nat", "har", "mel", "chr", "hel", "pen"] };
   // Tonics as [letter index, accidental]; the spelling is checked per scale so no double sharps or flats appear.
   const ROOTS = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
-  const STEP = { 1: "h", 2: "H", 3: "1½" };
+  const STEP: Record<number, string> = { 1: "h", 2: "H", 3: "1½" };
 
   let pool = store("th-pool", "four", Object.keys(POOLS));
   let dir = store("th-dir", "up", ["up", "both"]);
   let again = store("th-focus", "on", ["on", "off"]) === "on";
-  let weak = {};
+  let weak: Record<string, number> = {};
   try { const w = JSON.parse(localStorage.getItem("th-weak") || "{}"); if (w && typeof w === "object") weak = w; } catch (e) {}
-  let q = null, armed = false, busy = false, timers = [], last = "";
+  let q: any = null, armed = false, busy = false, timers: number[] = [], last = "";
   const reveal = $("reveal");
   const kb = keyboard($("kbd"), (m) => { stopAll(); idle(); playMidi(m, 0, 1.1); });
   const stats = makeStats($("stats"), "th-best");
 
-  const label = (id) => (id === "nat" && pool === "two" ? "klein" : TYPES[id].name);
-  const cap = (s) => s[0].toUpperCase() + s.slice(1);
-  const accOf = (a) => (a > 0 ? "♯" : a < 0 ? "♭" : "");
+  const label = (id: string) => (id === "nat" && pool === "two" ? "klein" : TYPES[id].name);
+  const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
+  const accOf = (a: number): string => (a > 0 ? "♯" : a < 0 ? "♭" : "");
 
   // ---- sound: one scale at a time ----
   function stopAll() {
@@ -150,31 +150,31 @@ summary.cfg{display:none}
     stopSound();
     busy = false;
   }
-  function sequence(id) {
+  function sequence(id: string): number[] {
     const t = TYPES[id];
     const down = t.down || t.up.slice().reverse();
     return dir === "both" ? t.up.concat(down.slice(1)) : t.up;
   }
-  const players = () => [$("play"), ...$("cmp").querySelectorAll("button")];
+  const players = () => [...[$("play")], ...[...$("cmp").querySelectorAll("button") as unknown as HTMLButtonElement[]]];
   const idle = () => {
     busy = false;
     players().forEach((b) => { b.disabled = false; });
     $("play").textContent = "▶ Nog eens horen";
   };
   // Plays one scale type from the question's tonic; the dots follow the notes.
-  function play(id = q.type) {
+  function play(id: string = q.type) {
     if (busy || !q) return;
     stopAll();
     armed = true;
     busy = true;
-    players().forEach((b) => { b.disabled = true; });
+    players().forEach((b: HTMLButtonElement) => { b.disabled = true; });
     $("play").textContent = "♪ …";
     const s = sequence(id), step = 0.45;
     const d = $("dots");
     d.innerHTML = "";
     s.forEach(() => d.append(document.createElement("i")));
     const dots = [...d.children];
-    s.forEach((off, i) => {
+    s.forEach((off: number, i: number) => {
       playMidi(q.root + off, i * step, i === s.length - 1 ? 1.6 : 0.9, 0.45);
       timers.push(setTimeout(() => dots[i] && dots[i].classList.add("on"), 100 + i * step * 1000));
     });
@@ -183,9 +183,9 @@ summary.cfg{display:none}
 
   // ---- questions ----
   // Spell the scale from the tonic's letter; null when it would need a double sharp or flat.
-  function spell(t, [li, a]) {
+  function spell(t: any, [li, a]: number[]) {
     if (!t.deg) return [];
-    const out = [];
+    const out: string[] = [];
     for (let i = 0; i < t.up.length; i++) {
       const ds = t.deg[i], letter = (li + ds) % 7;
       const natural = SEMI[letter] + 12 * Math.floor((li + ds) / 7);
@@ -196,10 +196,10 @@ summary.cfg{display:none}
     return out;
   }
   // Types you missed come up more often: weight 1 + 3 per open miss; a right answer pays one miss back.
-  function pickType(ids) {
+  function pickType(ids: string[]): string {
     if (!again) return ids[rnd(ids.length)];
-    const ws = ids.map((id) => 1 + 3 * (weak[id] || 0));
-    let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+    const ws = ids.map((id: string) => 1 + 3 * (weak[id] || 0));
+    let r = Math.random() * ws.reduce((a: number, b: number) => a + b, 0);
     for (let i = 0; i < ids.length; i++) { r -= ws[i]; if (r < 0) return ids[i]; }
     return ids[ids.length - 1];
   }
@@ -208,15 +208,15 @@ summary.cfg{display:none}
     const b = document.querySelector('#focus [data-v="reset"]');
     if (b) (b as HTMLButtonElement).disabled = !Object.keys(weak).length;
   }
-  function track(id, ok) {
+  function track(id: string, ok: boolean) {
     const w = weak[id] || 0, n = ok ? Math.max(0, w - 1) : Math.min(5, w + 2);
     if (n) weak[id] = n; else delete weak[id];
     save("th-weak", JSON.stringify(weak));
     syncWipe();
   }
-  function make() {
+  function make(): any {
     const ids = POOLS[pool];
-    let c = null, tries = 0;
+    let c: any = null, tries = 0;
     while ((!c || c.id === last) && tries < 80) {
       tries++;
       const type = pickType(ids), r = ROOTS[rnd(ROOTS.length)];
@@ -234,7 +234,7 @@ summary.cfg{display:none}
     stopAll();
     const o = $("opts");
     o.innerHTML = "";
-    POOLS[pool].forEach((id) => {
+    POOLS[pool].forEach((id: string) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = cap(label(id));
@@ -254,7 +254,7 @@ summary.cfg{display:none}
     if (q.done) showResult();
     else if (armed) play();
   }
-  function answer(id) {
+  function answer(id: string) {
     if (q.done) return;
     q.done = true;
     q.picked = id;
@@ -262,7 +262,7 @@ summary.cfg{display:none}
     stats.record(id === q.type);
     showResult();
   }
-  const midis = (id) => TYPES[id].up.map((o) => q.root + o);
+  const midis = (id: string) => TYPES[id].up.map((o: number) => q.root + o);
   function showResult() {
     const ok = q.picked === q.type, t = TYPES[q.type];
     $("fb").after(reveal); // feedback() clears #fb, which would detach the reveal block and its ids
@@ -271,28 +271,28 @@ summary.cfg{display:none}
     let text = heard + t.why;
     if (q.type === "mel" && dir === "up") text += "\nOmlaag klinkt het als klein natuurlijk. Zet Richting op Op en neer om dat verschil te horen.";
     feedback($("fb"), ok, ok ? "Goed zo!" : `Het was ${label(q.type)}.`, text, next);
-    $("fb").querySelectorAll("p").forEach((p) => (p.style.whiteSpace = "pre-line"));
+    $("fb").querySelectorAll("p").forEach((p: HTMLElement) => (p.style.whiteSpace = "pre-line"));
 
     // Step pattern and the scale on the keyboard; notes of the wrong pick that are not in the answer turn red.
     const row = $("stepsrow");
     row.innerHTML = "";
-    t.up.slice(1).forEach((o, i) => {
+    t.up.slice(1).forEach((o: number, i: number) => {
       const s = o - t.up[i], c = document.createElement("span");
       c.className = "chip" + (s === 1 ? " h" : s === 3 ? " w3" : "");
       c.textContent = STEP[s];
       row.append(c);
     });
-    const good = midis(q.type), map = {};
-    good.forEach((m, i) => {
+    const good = midis(q.type), map: Record<number, { cls?: string; label?: string }> = {};
+    good.forEach((m: number, i: number) => {
       map[m] = { cls: i === 0 || i === good.length - 1 ? "tonic" : "scale", label: q.notes[i] ? nm(q.notes[i]) : "" };
     });
     let extra = 0;
-    if (!ok) midis(q.picked).forEach((m) => { if (!good.includes(m)) { map[m] = { cls: "bad", label: "" }; extra++; } });
+    if (!ok) midis(q.picked).forEach((m: number) => { if (!good.includes(m)) { map[m] = { cls: "bad", label: "" }; extra++; } });
     kb.mark(map);
     $("kbnote").textContent = extra ? "Rood: noten van jouw keuze die niet in het goede antwoord zitten." : "";
     const cmp = $("cmp");
     cmp.innerHTML = "";
-    const add = (text, id) => {
+    const add = (text: string, id: string) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "go sec";

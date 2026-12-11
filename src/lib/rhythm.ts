@@ -1,14 +1,16 @@
 // Rhythm helpers: notation on a single line, bar generation and playback. Time is counted in sixteenths.
-import { el, rnd, shuffle, audio, playMidi, stopSound } from "./music.js";
+import { el, rnd, shuffle, audio, playMidi, stopSound } from "./music";
+
+export interface REvent { on: number; dur: number; rest?: boolean; tie?: boolean; }
 
 export const BAR = 16;
 const LINE = 104;
 const STEM = 52;
 
 /** Number of beams a note value carries. */
-const beams = (dur) => (dur === 1 ? 2 : dur === 2 || dur === 3 ? 1 : 0);
+const beams = (dur: number): number => (dur === 1 ? 2 : dur === 2 || dur === 3 ? 1 : 0);
 
-export function restShape(g, x, y, dur) {
+export function restShape(g: SVGElement, x: number, y: number, dur: number): void {
   const base = "ink";
   const stroke = { class: "stem", fill: "none", "stroke-width": 3 };
   if (dur === 8 || dur === 12) {
@@ -37,7 +39,11 @@ export function restShape(g, x, y, dur) {
  *   next: sixteenth where the next note goes, shown as a dashed placeholder}
  * Returns {xOf} to place other things on the same time scale.
  */
-export function drawRhythm(svg, events, opts = {}) {
+export interface DrawOpts {
+  W?: number; time?: [number, number] | null; total?: number; beat?: number;
+  bands?: Record<string, string>; labels?: { on: number; text: string }[]; next?: number | null;
+}
+export function drawRhythm(svg: SVGSVGElement, events: REvent[], opts: DrawOpts = {}): { xOf(on: number): number } {
   const W = opts.W || 340;
   const total = opts.total || BAR;
   svg.innerHTML = "";
@@ -51,20 +57,20 @@ export function drawRhythm(svg, events, opts = {}) {
     svg.append(el("text", { x: 30, y: LINE + 29, style: st }, String(opts.time[1])));
   }
   const span = W - 22 - X0 - 12;
-  const xOf = (on) => X0 + (on / total) * span;
+  const xOf = (on: number): number => X0 + (on / total) * span;
   const bl = opts.beat || 4;
   // beam groups: consecutive short notes inside one beat
   const xs = events.map((e) => xOf(e.on));
   if (opts.bands) Object.entries(opts.bands).forEach(([i, cls]) => {
-    const e = events[i];
-    if (e) svg.append(el("rect", { class: "band " + cls, x: xs[i] - 14, y: LINE - STEM - 14, width: Math.max(28, (e.dur / total) * span - 2), height: STEM + 56, rx: 8 }));
+    const idx = Number(i), e = events[idx];
+    if (e) svg.append(el("rect", { class: "band " + cls, x: xs[idx] - 14, y: LINE - STEM - 14, width: Math.max(28, (e.dur / total) * span - 2), height: STEM + 56, rx: 8 }));
   });
   if (opts.labels) opts.labels.forEach((l) => svg.append(el("text", { x: xOf(l.on), y: 136, style: "font:600 13px var(--body);fill:var(--muted);text-anchor:middle" }, l.text)));
   if (opts.next != null && opts.next < total) svg.append(el("ellipse", { class: "slot on", cx: xOf(opts.next), cy: LINE, rx: 9, ry: 6.4 }));
   // beam groups: consecutive short notes inside one beat. A short rest (eighth/sixteenth) inside the
   // beat does not break the beam: the beam runs from the first to the last note, the rest hangs under it.
-  const groups = [];
-  events.forEach((e, i) => {
+  const groups: number[][] = [];
+  events.forEach((e: REvent, i: number) => {
     if (beams(e.dur) === 0) return;
     const last = groups[groups.length - 1];
     const prev = last && last[last.length - 1];
@@ -73,7 +79,7 @@ export function drawRhythm(svg, events, opts = {}) {
   });
   const inBeam = new Set(groups.filter((g) => g.filter((i) => !events[i].rest).length > 1).flat());
   const top = LINE - STEM;
-  groups.forEach((gr) => {
+  groups.forEach((gr: number[]) => {
     const notes = gr.filter((i) => !events[i].rest);
     if (notes.length < 2) return;
     const a = xs[notes[0]] + 8.3, b = xs[notes[notes.length - 1]] + 8.3;
@@ -91,7 +97,7 @@ export function drawRhythm(svg, events, opts = {}) {
       k = m;
     }
   });
-  events.forEach((e, i) => {
+  events.forEach((e: REvent, i: number) => {
     let x = xs[i];
     const g = el("g");
     if (e.rest) {
@@ -125,40 +131,40 @@ export function drawRhythm(svg, events, opts = {}) {
 }
 
 // ---- bar generation ----
-const BEAT_PATTERNS = {
+const BEAT_PATTERNS: Record<string, number[][]> = {
   easy: [[4], [2, 2]],
   hard: [[4], [2, 2], [3, 1], [1, 3], [2, 1, 1], [1, 1, 2], [1, 2, 1], [1, 1, 1, 1]],
 };
-function beatEvents(on, level, noRestFirst) {
+function beatEvents(on: number, level: string, noRestFirst: boolean): REvent[] {
   const pats = BEAT_PATTERNS[level];
   const pat = pats[rnd(pats.length)];
   let o = on;
-  return pat.map((dur, i) => {
+  return pat.map((dur: number, i: number) => {
     const rest = !(noRestFirst && i === 0 && on === 0) && Math.random() < 0.18 && pat.length < 4;
     const ev = { on: o, dur, rest };
     o += dur;
     return ev;
   });
 }
-export function makeBar(level) {
+export function makeBar(level: string): REvent[] {
   // Layout of the bar: how the 16 sixteenths split into larger blocks.
   const layouts = level === "easy"
     ? [["b", "b", "b", "b"], [8, "b", "b"], ["b", "b", 8], [8, 8]]
     : [["b", "b", "b", "b"], [8, "b", "b"], ["b", "b", 8], [8, 8], [12, "b"], ["b", 12]];
   const lay = layouts[rnd(layouts.length)];
-  const events = [];
+  const events: REvent[] = [];
   let on = 0;
   lay.forEach((blk) => {
     if (blk === "b") { events.push(...beatEvents(on, level, events.length === 0)); on += 4; }
-    else { events.push({ on, dur: blk, rest: events.length > 0 && Math.random() < 0.2 }); on += blk; }
+    else { events.push({ on, dur: blk as number, rest: events.length > 0 && Math.random() < 0.2 }); on += blk as number; }
   });
   return events;
 }
-export const signature = (events) => events.map((e) => `${e.on}:${e.dur}${e.rest ? "r" : ""}`).join(" ");
+export const signature = (events: REvent[]): string => events.map((e) => `${e.on}:${e.dur}${e.rest ? "r" : ""}`).join(" ");
 /** What can be heard: only the sounding notes, with their lengths. Rests are silence and add nothing. */
-export const audibleKey = (events) => events.filter((e) => !e.rest).map((e) => `${e.on}:${e.dur}`).join(" ");
+export const audibleKey = (events: REvent[]): string => events.filter((e) => !e.rest).map((e) => `${e.on}:${e.dur}`).join(" ");
 /** A near-miss: change one beat of the bar. Returns null when that is not possible. */
-export function mutate(events, level) {
+export function mutate(events: REvent[], level: string): REvent[] | null {
   const b = rnd(4);
   const lo = b * 4, hi = lo + 4;
   const inside = events.filter((e) => e.on >= lo && e.on + e.dur <= hi);
@@ -168,7 +174,7 @@ export function mutate(events, level) {
   const out = events.filter((e) => e.on < lo || e.on >= hi).concat(repl).sort((a, c) => a.on - c.on);
   return signature(out) === signature(events) ? null : out;
 }
-export function distractors(events, level, n = 3) {
+export function distractors(events: REvent[], level: string, n = 3): REvent[][] {
   const seen = new Set([audibleKey(events)]);
   const out = [];
   for (let t = 0; t < 200 && out.length < n; t++) {
@@ -190,7 +196,7 @@ const NOTE = 67, PULSE = 48, TICK = 91, TICK_FIRST = 96;
  * Plays events over `beats` beats (optionally after a count-in). Returns the duration in seconds.
  * opts: {beatLen: sixteenths per beat (4; 6 in 6/8), ticks: beats in the count-in (4)}
  */
-export function playLine(events, bpm, beats, countIn, opts = {}) {
+export function playLine(events: REvent[], bpm: number, beats: number, countIn: boolean, opts: { beatLen?: number; ticks?: number } = {}): number {
   if (!audio()) return 0;
   stopSound(); // a new line cuts the previous one instead of playing over it
   const beatLen = opts.beatLen || 4, ticks = opts.ticks || 4;
@@ -205,21 +211,22 @@ export function playLine(events, bpm, beats, countIn, opts = {}) {
   return (countIn ? ticks + beats : beats) * beat;
 }
 /** Plays one 4/4 bar. */
-export const playBar = (events, bpm, countIn) => playLine(events, bpm, 4, countIn);
+export const playBar = (events: REvent[], bpm: number, countIn: boolean) => playLine(events, bpm, 4, countIn);
 
 // ---- meters and ready-made bars ----
 /**
  * total: sixteenths in one bar. beats: pulses per bar. beatLen: sixteenths per pulse.
  * tempo: the factor that keeps a sixteenth equally fast, so 6/8 at "normal" feels like 4/4 at "normal".
  */
-export const METERS = {
+export interface Meter { num: number; den: number; total: number; beats: number; beatLen: number; tempo: number; }
+export const METERS: Record<string, Meter> = {
   "2/4": { num: 2, den: 4, total: 8, beats: 2, beatLen: 4, tempo: 1 },
   "3/4": { num: 3, den: 4, total: 12, beats: 3, beatLen: 4, tempo: 1 },
   "4/4": { num: 4, den: 4, total: 16, beats: 4, beatLen: 4, tempo: 1 },
   "6/8": { num: 6, den: 8, total: 12, beats: 2, beatLen: 6, tempo: 4 / 6 },
 };
 /** One-bar patterns: durations in sixteenths, a negative number is a rest. 4/4 bars are two 2/4 cells. */
-const CELLS = {
+const CELLS: Record<string, { easy: number[][]; mid: number[][]; hard: number[][] }> = {
   "2/4": {
     easy: [[4, 4], [2, 2, 4], [4, 2, 2], [2, 2, 2, 2], [8]],
     mid: [[4, -4], [-4, 4], [6, 2], [2, 2, -4], [4, 2, -2], [2, -2, 4], [2, 4, 2]],
@@ -245,18 +252,18 @@ const CELLS = {
   },
 };
 /** The cells of a level. "mid" adds rests to the easy ones, "hard" drops the easy ones. 4/4 has no cells of its own, see `randomBar`. */
-export function cellPool(meter, level) {
+export function cellPool(meter: string, level: string): number[][] {
   const c = CELLS[meter];
   return level === "easy" ? c.easy : level === "mid" ? [...c.easy, ...c.mid] : [...c.mid, ...c.hard];
 }
 /** Every cell of a meter, easy ones first. */
-export const cellsOf = (meter) => [...CELLS[meter].easy, ...CELLS[meter].mid, ...CELLS[meter].hard];
-export function toEvents(cell, start = 0) {
+export const cellsOf = (meter: string): number[][] => [...CELLS[meter].easy, ...CELLS[meter].mid, ...CELLS[meter].hard];
+export function toEvents(cell: number[], start = 0): REvent[] {
   let on = start;
-  return cell.map((d) => { const e = { on, dur: Math.abs(d), rest: d < 0 }; on += e.dur; return e; });
+  return cell.map((d: number) => { const e: REvent = { on, dur: Math.abs(d), rest: d < 0 }; on += e.dur; return e; });
 }
 /** A random bar as events. 4/4 joins two different 2/4 cells. */
-export function randomBar(meter, level) {
+export function randomBar(meter: string, level: string): REvent[] {
   if (meter !== "4/4") {
     const pool = cellPool(meter, level);
     return toEvents(pool[rnd(pool.length)]);
@@ -268,9 +275,9 @@ export function randomBar(meter, level) {
   return [...toEvents(a), ...toEvents(b, 8)];
 }
 /** What can be heard: tied notes merge into one and rests drop out, so every way of writing the same sound compares equal. */
-export function sounds(events) {
-  const out = [];
-  events.forEach((e, i) => {
+export function sounds(events: REvent[]): { on: number; dur: number; first: number }[] {
+  const out: { on: number; dur: number; first: number }[] = [];
+  events.forEach((e: REvent, i: number) => {
     if (e.rest) return;
     if (i > 0 && events[i - 1].tie && !events[i - 1].rest && out.length) out[out.length - 1].dur += e.dur;
     else out.push({ on: e.on, dur: e.dur, first: i });
@@ -279,7 +286,7 @@ export function sounds(events) {
 }
 
 /** Counting syllables for a position inside a 4/4 bar. */
-export function syllable(on) {
+export function syllable(on: number): string {
   const beat = Math.floor(on / 4) + 1;
   return ["" + beat, "e", "en", "a"][on % 4];
 }

@@ -107,16 +107,16 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, store, save, seg, rnd, shuffle, makeStats, feedback, audio, stopSound } from "../lib/music.js";
-  import { drawRhythm, playLine, METERS, cellPool, toEvents } from "../lib/rhythm.js";
+  import { $, store, save, seg, rnd, shuffle, makeStats, feedback, audio, stopSound } from "../lib/music";
+  import { drawRhythm, playLine, METERS, cellPool, toEvents } from "../lib/rhythm";
 
-  const idOf = (cell) => meter + ":" + cell.join(",");
+  const idOf = (cell: number[]) => meter + ":" + cell.join(",");
 
   let level = store("rv-level", "easy", ["easy", "mid", "hard"]);
   let meter = store("rv-meter", "2/4", ["2/4", "3/4", "6/8"]);
   let tempo = Number(store("rv-tempo", "84", ["64", "84", "108"]));
   let again = store("rv-focus", "on", ["on", "off"]) === "on";
-  let weak = {};
+  let weak: Record<string, number> = {};
   try { const w = JSON.parse(localStorage.getItem("rv-weak") || "{}"); if (w && typeof w === "object") weak = w; } catch (e) {}
   try { if (localStorage.getItem("rv-countin") === "0") ($("countin") as HTMLInputElement).checked = false; } catch (e) {}
   const stats = makeStats($("stats"), "rv-best");
@@ -130,7 +130,7 @@ import "../styles/components.css";
     const b = document.querySelector('#focus [data-v="reset"]');
     if (b) (b as HTMLButtonElement).disabled = !Object.keys(weak).length;
   }
-  function track(id, ok) {
+  function track(id: string, ok: boolean) {
     const w = weak[id] || 0, n = ok ? Math.max(0, w - 1) : Math.min(5, w + 2);
     if (n) weak[id] = n; else delete weak[id];
     save("rv-weak", JSON.stringify(weak));
@@ -139,48 +139,48 @@ import "../styles/components.css";
   /** Four different cells. Hard mode likes cells that start alike, so the ear has to follow them to the end. */
   function pickCells() {
     const pool = cellPool(meter, level).slice();
-    const out = [];
+    const out: number[][] = [];
     while (out.length < 4) {
-      const ws = pool.map((c) => {
+      const ws = pool.map((c: number[]) => {
         let w = again ? 1 + 3 * (weak[idOf(c)] || 0) : 1;
         if (level === "hard" && out.length && c[0] === out[0][0]) w *= 4;
         return w;
       });
-      let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
+      let r = Math.random() * ws.reduce((a: number, b: number) => a + b, 0), i = 0;
       for (; i < pool.length - 1; i++) { r -= ws[i]; if (r < 0) break; }
       out.push(pool.splice(i, 1)[0]);
     }
     return shuffle(out);
   }
-  function make() {
+  function make(): any {
     let cells, order;
     const prev = q && q.cells.map(idOf).join("|") + ">" + q.order.join("");
     do {
       cells = pickCells();
       order = shuffle([0, 1, 2, 3]);
-    } while (order.every((v, i) => v === i) || (prev && cells.map(idOf).join("|") + ">" + order.join("") === prev));
+    } while (order.every((v: number, i: number) => v === i) || (prev && cells.map(idOf).join("|") + ">" + order.join("") === prev));
     return { cells, order, meter, picked: [], done: false };
   }
   const M = () => METERS[q.meter];
-  const lineOf = (order) => order.flatMap((ci, k) => toEvents(q.cells[ci], k * M().total));
+  const lineOf = (order: number[]) => order.flatMap((ci: number, k: number) => toEvents(q.cells[ci], k * M().total));
   const bpm = () => tempo * M().tempo;
   const popts = () => ({ beatLen: M().beatLen, ticks: M().beats });
 
   function clearHot() {
     timers.forEach(clearTimeout);
     timers = [];
-    document.querySelectorAll(".hot").forEach((n) => n.classList.remove("hot"));
+    document.querySelectorAll(".hot").forEach((n: Element) => n.classList.remove("hot"));
   }
-  function play(order, hot) {
+  function play(order: number[], hot: boolean) {
     audio();
     clearHot();
     const m = M();
     const secs = playLine(lineOf(order), bpm(), 4 * m.beats, ($("countin") as HTMLInputElement).checked, popts());
     if (!hot || !secs) return;
     const beat = 60 / bpm(), t0 = 0.06 + (($("countin") as HTMLInputElement).checked ? m.beats * beat : 0);
-    order.forEach((ci, k) => {
+    order.forEach((ci: number, k: number) => {
       timers.push(window.setTimeout(() => {
-        document.querySelectorAll(".hot").forEach((n) => n.classList.remove("hot"));
+        document.querySelectorAll(".hot").forEach((n: Element) => n.classList.remove("hot"));
         $("cards").children[ci].classList.add("hot");
         $("slots").children[k].classList.add("hot");
       }, (t0 + k * m.beats * beat) * 1000));
@@ -196,12 +196,12 @@ import "../styles/components.css";
     $("hint").textContent = `Maat: ${q.meter}. Luister, en tik dan de ritmes aan: eerst het eerste dat je hoorde, dan het tweede, enzovoort.`;
     ($("actions") as HTMLElement).hidden = q.done;
     slots.innerHTML = "";
-    q.cells.forEach((cell, i) => {
+    q.cells.forEach((cell: number[], i: number) => {
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("aria-label", "Ritme " + L[i]);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      drawRhythm(svg, toEvents(cell), { W: M().total > 8 ? 320 : 200, total: M().total, beat: M().beatLen });
+      drawRhythm(svg as unknown as SVGSVGElement, toEvents(cell), { W: M().total > 8 ? 320 : 200, total: M().total, beat: M().beatLen });
       b.append(svg);
       b.insertAdjacentHTML("afterbegin", `<b>${L[i]}</b>`);
       b.classList.toggle("used", !q.done && q.picked.includes(i));
@@ -235,15 +235,15 @@ import "../styles/components.css";
   }
 
   function result() {
-    const right = q.picked.map((v, k) => v === q.order[k]);
+    const right = q.picked.map((v: number, k: number) => v === q.order[k]);
     const ok = right.every(Boolean);
     const n = right.filter(Boolean).length;
-    const rightOrder = q.order.map((v) => L[v]).join(" – ");
+    const rightOrder = q.order.map((v: number) => L[v]).join(" – ");
     const head = ok ? "Goed zo!" : n ? `${n} van 4 op de juiste plek.` : "Dit was de volgorde.";
     feedback($("fb"), ok, head, `Juiste volgorde: ${rightOrder}.`, () => { q = make(); render(); play(q.order, false); });
     const cmp = document.createElement("div");
     cmp.className = "compare";
-    const mk = (label, order) => {
+    const mk = (label: string, order: number[]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "go sec";
@@ -259,8 +259,8 @@ import "../styles/components.css";
   function check() {
     if (q.done || q.picked.length < 4) return;
     q.done = true;
-    q.picked.forEach((v, k) => { track(idOf(q.cells[q.order[k]]), v === q.order[k]); if (v !== q.order[k]) track(idOf(q.cells[v]), false); });
-    stats.record(q.picked.every((v, k) => v === q.order[k]));
+    q.picked.forEach((v: number, k: number) => { track(idOf(q.cells[q.order[k]]), v === q.order[k]); if (v !== q.order[k]) track(idOf(q.cells[v]), false); });
+    stats.record(q.picked.every((v: number, k: number) => v === q.order[k]));
     stopSound();
     render();
   }

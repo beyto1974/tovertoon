@@ -84,38 +84,40 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, staff, store, save, seg, pitchName, midi, freq, el } from "../lib/music.js";
-  import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
+  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, playMidi, stopSound, staff, store, save, seg, pitchName, midi, freq, el } from "../lib/music";
+  import type { Pitch } from "../lib/music";
+  import type { Iv } from "../lib/intervals";
+  import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals";
 
   // Pure-tuning ratios: the small whole numbers the ear hears as consonance (equal temperament rounds them off).
-  const RATIOS = { p1: [1, 1], k2: [16, 15], g2: [9, 8], k3: [6, 5], g3: [5, 4], r4: [4, 3], o4: [45, 32], v5: [45, 32], r5: [3, 2], k6: [8, 5], g6: [5, 3], k7: [16, 9], g7: [15, 8], r8: [2, 1] };
+  const RATIOS: Record<string, number[]> = { p1: [1, 1], k2: [16, 15], g2: [9, 8], k3: [6, 5], g3: [5, 4], r4: [4, 3], o4: [45, 32], v5: [45, 32], r5: [3, 2], k6: [8, 5], g6: [5, 3], k7: [16, 9], g7: [15, 8], r8: [2, 1] };
   /** Draws three lanes: the wave of the low note, of the high note, and both together, over six periods of the low note. */
-  function drawWaves(low, up, iv) {
+  function drawWaves(low: Pitch, up: Pitch | null, iv?: Iv) {
     const svg = $("waves");
     if (!up) { svg.innerHTML = ""; $("wlabel").textContent = ""; return; }
     const f1 = freq(midi(low)), f2 = freq(midi(up));
     const W = 700, laneH = 66, pad = 8, H = laneH * 3 + pad * 4;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = "";
-    const laneY = (i) => pad + laneH * (i + 0.5);
+    const laneY = (i: number) => pad + laneH * (i + 0.5);
     const amp = laneH * 0.38;
     // faint zero line per lane so the flat parts of the wave read clearly
-    [0, 1, 2].forEach((i) => svg.append(el("line", { class: "wzero", x1: 0, x2: W, y1: laneY(i), y2: laneY(i) })));
+    [0, 1, 2].forEach((i: number) => svg.append(el("line", { class: "wzero", x1: 0, x2: W, y1: laneY(i), y2: laneY(i) })));
     const N = 420;
-    const trace = (yfn, cls, li) => {
-      const pts = [];
+    const trace = (yfn: (x: number) => number, cls: string, li: number) => {
+      const pts: string[] = [];
       for (let i = 0; i <= N; i++) {
         const x = i / N;
         pts.push(`${x * W},${laneY(li) - yfn(x) * amp}`);
       }
       svg.append(el("polyline", { class: cls, points: pts.join(" ") }));
     };
-    const lo = (x) => Math.sin(2 * Math.PI * 6 * x);
-    const hi = (x) => Math.sin(2 * Math.PI * (6 * f2 / f1) * x);
+    const lo = (x: number) => Math.sin(2 * Math.PI * 6 * x);
+    const hi = (x: number) => Math.sin(2 * Math.PI * (6 * f2 / f1) * x);
     trace(lo, "wlow", 0);
     trace(hi, "whigh", 1);
     trace((x) => (lo(x) + hi(x)) / 2, "wsum", 2);
-    const lab = (txt, li) => svg.append(el("text", { x: 6, y: pad + laneH * li + 14, class: "wlab" }, txt));
+    const lab = (txt: string, li: number) => svg.append(el("text", { x: 6, y: pad + laneH * li + 14, class: "wlab" }, txt));
     lab(`${pitchName(low)} · ${f1.toFixed(0)} Hz`, 0);
     lab(`${pitchName(up)} · ${f2.toFixed(0)} Hz`, 1);
     lab("samen", 2);
@@ -125,7 +127,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   const C4 = pitch("C", 4);
   /** Plays the interval's reference song from Do4 (see Intervallen oefenen for the per-question version). */
-  function playRef(iv) {
+  function playRef(iv: Iv) {
     const s = resolveSongs()[iv.id];
     if (!s) return;
     stopSound();
@@ -138,7 +140,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const tb = $("tbl").querySelector("tbody");
     tb.innerHTML = "";
     const songs = resolveSongs();
-    IV.forEach((iv) => {
+    IV.forEach((iv: Iv) => {
       const up = upper(C4, iv);
       const tr = document.createElement("tr");
       tr.dataset.id = iv.id;
@@ -149,16 +151,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       tr.innerHTML = `<td><b>${iv.name}</b></td><td>${iv.semis}</td><td>${up ? nm("C") + " – " + nm(letterOf(up) + accText(up.alter)) : "–"}</td>`
         + (song ? `<td><button type="button" class="songplay">▶ ${song.title}</button></td>` : "<td></td>");
       tr.onclick = () => { showRow(iv); };
-      tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRow(iv); } };
-      const b = tr.querySelector(".songplay");
-      if (b) b.onclick = (e) => { e.stopPropagation(); playRef(iv); };
+      tr.onkeydown = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRow(iv); } };
+      const b = tr.querySelector(".songplay") as HTMLElement | null;
+      if (b) b.onclick = (e: MouseEvent) => { e.stopPropagation(); playRef(iv); };
       tb.append(tr);
     });
   }
   let rowSel = byId.k3;
-  function showRow(iv) {
+  function showRow(iv: Iv) {
     rowSel = iv;
-    $("tbl").querySelectorAll("tbody tr").forEach((r) => r.classList.toggle("on", r.dataset.id === iv.id));
+    $("tbl").querySelectorAll("tbody tr").forEach((r: HTMLTableRowElement) => r.classList.toggle("on", r.dataset.id === iv.id));
     const up = upper(C4, iv);
     if (!up) return;
     pair($("tstaff"), C4, up);
@@ -168,7 +170,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   }
 
   // ---- playground ----
-  const ROOTS = [];
+  const ROOTS: Pitch[] = [];
   for (const L of ["C", "D", "E", "F", "G", "A", "B"]) ROOTS.push(pitch(L, 4));
   let pmode = store("iv-pmode", "mel", ["mel", "har"]);
   function fillSelects() {
@@ -178,10 +180,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     r.value = cur;
     const v = $("ival");
     const curv = v.value || "g3";
-    v.innerHTML = IV.map((iv) => `<option value="${iv.id}">${iv.name}</option>`).join("");
+    v.innerHTML = IV.map((iv: Iv) => `<option value="${iv.id}">${iv.name}</option>`).join("");
     v.value = curv;
   }
-  function playground(playSound) {
+  function playground(playSound: boolean) {
     const low = ROOTS[+$("root").value];
     const iv = byId[$("ival").value];
     const up = upper(low, iv);
@@ -208,7 +210,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); });
   function showRowQuiet() {
-    $("tbl").querySelectorAll("tbody tr").forEach((r) => r.classList.toggle("on", r.dataset.id === rowSel.id));
+    $("tbl").querySelectorAll("tbody tr").forEach((r: HTMLTableRowElement) => r.classList.toggle("on", r.dataset.id === rowSel.id));
     const up = upper(C4, rowSel);
     if (up) pair($("tstaff"), C4, up);
   }

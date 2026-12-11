@@ -121,14 +121,14 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, rnd, store, save, seg, makeStats, feedback, audio, stopSound } from "../lib/music.js";
-  import { drawRhythm, playLine, METERS, cellPool, cellsOf, toEvents, sounds } from "../lib/rhythm.js";
+  import { $, rnd, store, save, seg, makeStats, feedback, audio, stopSound } from "../lib/music";
+  import { drawRhythm, playLine, METERS, cellPool, cellsOf, toEvents, sounds } from "../lib/rhythm";
 
   // [length in sixteenths, button text, spoken name]
-  const NOTE_VALUES = [[16, "hele", "hele noot"], [12, "halve.", "halve noot met punt"], [8, "halve", "halve noot"], [6, "kwart.", "kwartnoot met punt"], [4, "kwart", "kwartnoot"], [3, "achtste.", "achtste met punt"], [2, "achtste", "achtste"], [1, "zestiende", "zestiende"]];
-  const REST_VALUES = [[16, "hele rust", "hele rust"], [12, "halve rust.", "halve rust met punt"], [8, "halve rust", "halve rust"], [6, "kwartrust.", "kwartrust met punt"], [4, "kwartrust", "kwartrust"], [2, "achtste rust", "achtste rust"], [1, "zestiende rust", "zestiende rust"]];
-  const NAMES = Object.fromEntries(NOTE_VALUES.map(([d, , n]) => [d, n]));
-  const RNAMES = Object.fromEntries(REST_VALUES.map(([d, , n]) => [d, n]));
+  const NOTE_VALUES: [number, string, string][] = [[16, "hele", "hele noot"], [12, "halve.", "halve noot met punt"], [8, "halve", "halve noot"], [6, "kwart.", "kwartnoot met punt"], [4, "kwart", "kwartnoot"], [3, "achtste.", "achtste met punt"], [2, "achtste", "achtste"], [1, "zestiende", "zestiende"]];
+  const REST_VALUES: [number, string, string][] = [[16, "hele rust", "hele rust"], [12, "halve rust.", "halve rust met punt"], [8, "halve rust", "halve rust"], [6, "kwartrust.", "kwartrust met punt"], [4, "kwartrust", "kwartrust"], [2, "achtste rust", "achtste rust"], [1, "zestiende rust", "zestiende rust"]];
+  const NAMES: Record<number, string> = Object.fromEntries(NOTE_VALUES.map(([d, , n]) => [d, n]));
+  const RNAMES: Record<number, string> = Object.fromEntries(REST_VALUES.map(([d, , n]) => [d, n]));
 
   let meter = store("rd-meter", "4/4", Object.keys(METERS));
   let level = store("rd-level", "easy", ["easy", "mid", "hard"]);
@@ -139,15 +139,15 @@ import "../styles/components.css";
   // The rhythms that can come up: one-bar cells, chosen per meter. A level picks its cells; a tile switches one on or off.
   const LEVELS = [["easy", "Makkelijk"], ["mid", "Gemiddeld"], ["hard", "Moeilijk"]];
   const cellMeter = () => (meter === "4/4" ? "2/4" : meter); // 4/4 has no cells of its own: it joins two 2/4 ones
-  const ck = (c) => c.join(",");
-  const levelKeys = (lv) => cellPool(cellMeter(), lv).map(ck);
+  const ck = (c: number[]) => c.join(",");
+  const levelKeys = (lv: string) => cellPool(cellMeter(), lv).map(ck);
   function loadPick() {
     const all = cellsOf(cellMeter()).map(ck);
     const kept = store("rd-pick-" + meter, "").split("|").filter((k) => all.includes(k));
     return new Set(kept.length ? kept : levelKeys(level));
   }
   let pick = loadPick();
-  const chosen = () => cellsOf(cellMeter()).filter((c) => pick.has(ck(c)));
+  const chosen = () => cellsOf(cellMeter()).filter((c: number[]) => pick.has(ck(c)));
   function randomBar() {
     const p = chosen(), a = p[rnd(p.length)];
     if (meter !== "4/4") return toEvents(a);
@@ -157,22 +157,22 @@ import "../styles/components.css";
   }
   /** The level button stays pressed only while the chosen rhythms are exactly that level. */
   function syncLevel() {
-    const same = (lv) => { const k = levelKeys(lv); return k.length === pick.size && k.every((x) => pick.has(x)); };
+    const same = (lv: string) => { const k = levelKeys(lv); return k.length === pick.size && k.every((x: string) => pick.has(x)); };
     document.querySelectorAll("#level button").forEach((b: any) => b.setAttribute("aria-pressed", String(same(b.dataset.v))));
   }
   function drawTiles() {
     const cm = cellMeter(), m = METERS[cm], host = $("tiles");
     host.innerHTML = "";
     const shown = new Set();
-    LEVELS.forEach(([lv, name]) => {
-      const cells = cellPool(cm, lv).filter((c) => !shown.has(ck(c)));
+    LEVELS.forEach(([lv, name]: string[]) => {
+      const cells = cellPool(cm, lv).filter((c: number[]) => !shown.has(ck(c)));
       if (!cells.length) return;
       const lab = document.createElement("div");
       lab.className = "lab";
       lab.textContent = name;
       const grid = document.createElement("div");
       grid.className = "tiles";
-      cells.forEach((c) => {
+      cells.forEach((c: number[]) => {
         shown.add(ck(c));
         const b = document.createElement("button");
         b.type = "button";
@@ -181,7 +181,7 @@ import "../styles/components.css";
         b.setAttribute("aria-label", "Ritme " + c.map((d) => (d < 0 ? RNAMES[-d] : NAMES[d])).join(", "));
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         b.append(svg);
-        drawRhythm(svg as unknown as SVGElement, toEvents(c), { W: 60 + m.total * 16, total: m.total, beat: m.beatLen });
+        drawRhythm(svg as unknown as SVGSVGElement, toEvents(c), { W: 60 + m.total * 16, total: m.total, beat: m.beatLen });
         b.onclick = () => {
           if (pick.has(ck(c))) { if (pick.size === 1) return; pick.delete(ck(c)); } else pick.add(ck(c));
           b.setAttribute("aria-pressed", String(pick.has(ck(c))));
@@ -201,14 +201,14 @@ import "../styles/components.css";
   let q: any = null;
 
   const M = () => METERS[q.meter];
-  const used = (evs) => evs.reduce((a, e) => a + e.dur, 0);
-  const key = (evs) => sounds(evs).map((s) => `${s.on}:${s.dur}`).join(" ");
-  const notation = (evs) => evs.map((e) => `${e.dur}${e.rest ? "r" : ""}${e.tie ? "t" : ""}`).join(",");
-  const describe = (evs) => evs.map((e, i) => (i === 0 ? "" : evs[i - 1].tie && !e.rest ? " ⌒ " : ", ") + (e.rest ? RNAMES[e.dur] : NAMES[e.dur])).join("");
+  const used = (evs: any[]): number => evs.reduce((a: number, e: any) => a + e.dur, 0);
+  const key = (evs: any[]) => sounds(evs).map((s: any) => `${s.on}:${s.dur}`).join(" ");
+  const notation = (evs: any[]) => evs.map((e: any) => `${e.dur}${e.rest ? "r" : ""}${e.tie ? "t" : ""}`).join(",");
+  const describe = (evs: any[]) => evs.map((e: any, i: number) => (i === 0 ? "" : evs[i - 1].tie && !e.rest ? " ⌒ " : ", ") + (e.rest ? RNAMES[e.dur] : NAMES[e.dur])).join("");
   /** Tied notes merged, so the ear hears one long note. */
-  const heard = (evs) => sounds(evs).map((s) => ({ on: s.on, dur: s.dur, rest: false }));
+  const heard = (evs: any[]) => sounds(evs).map((s: any) => ({ on: s.on, dur: s.dur, rest: false }));
   /** Length as a count with fractions ("2½"): quarters in most meters, eighths in 6/8. */
-  function counted(n, m) {
+  function counted(n: number, m: any) {
     const v = n / (m.den === 8 ? 2 : 4), whole = Math.floor(v), f = ["", "¼", "½", "¾"][Math.round((v - whole) * 4)];
     return whole || !f ? String(whole) + f : f;
   }
@@ -216,15 +216,15 @@ import "../styles/components.css";
   function make() {
     let ev, tries = 0;
     do { ev = randomBar(); } while (q && key(ev) === key(q.ev) && ++tries < 50);
-    return { meter, ev, u: [], done: false, bands: null };
+    return { meter, ev, u: [] as any[], done: false, bands: null as any };
   }
 
   function redraw() {
     const m = M();
-    const labels = [];
+    const labels: { on: number; text: string }[] = [];
     for (let on = 0; on < m.total; on += m.beatLen) labels.push({ on, text: String(m.den === 8 ? on / 2 + 1 : on / m.beatLen + 1) });
     const W = 100 + m.total * 20, u = used(q.u);
-    drawRhythm($("mine") as unknown as SVGElement, q.u, { W, time: [m.num, m.den], total: m.total, beat: m.beatLen, labels, next: q.done ? null : u, bands: q.bands });
+    drawRhythm($("mine") as unknown as SVGSVGElement, q.u, { W, time: [m.num, m.den], total: m.total, beat: m.beatLen, labels, next: q.done ? null : u, bands: q.bands });
     const pal = !q.done;
     $("pal").hidden = !pal;
     $("actions").hidden = q.done;
@@ -241,25 +241,25 @@ import "../styles/components.css";
       ($("undo") as HTMLButtonElement).disabled = ($("clear") as HTMLButtonElement).disabled = q.u.length === 0;
     }
     ($("check") as HTMLButtonElement).disabled = q.done || u !== m.total;
-    ($("own") as HTMLButtonElement).disabled = !q.u.some((e) => !e.rest);
+    ($("own") as HTMLButtonElement).disabled = !q.u.some((e: any) => !e.rest);
     $("sel").textContent = q.done ? "" : u === m.total ? "De maat is vol. Controleer je antwoord." : `Maat: ${counted(u, m)} van ${m.den === 8 ? m.total / 2 + " achtsten" : m.total / 4 + " tellen"}. Voeg noten en rusten toe tot de maat vol is.`;
     $("hint").textContent = `Maat: ${q.meter}. Luister zo vaak je wilt. De cijfers onder de balk zijn de tellen.`;
   }
 
-  function play(evs) {
+  function play(evs: any[]) {
     audio();
     const m = M();
     playLine(evs, tempo * m.tempo, m.beats, ($("countin") as HTMLInputElement).checked, { beatLen: m.beatLen, ticks: m.beats });
   }
 
-  function addEvent(dur, rest) {
+  function addEvent(dur: number, rest: boolean) {
     if (q.done) return;
     const m = M(), rem = m.total - used(q.u), last = q.u[q.u.length - 1];
     if (dur > rem || (rest && last && last.tie)) return;
     q.u.push({ on: used(q.u), dur, rest, tie: false });
     redraw();
   }
-  function palette(host, values, rest) {
+  function palette(host: HTMLElement, values: [number, string, string][], rest: boolean) {
     values.forEach(([dur, text, aria]) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -289,14 +289,14 @@ import "../styles/components.css";
     q.done = true;
     stopSound();
     const want = new Set(sounds(q.ev).map((s) => `${s.on}:${s.dur}`));
-    const bands = {};
+    const bands: Record<number, string> = {};
     let good = 0;
     const mine = sounds(q.u);
     mine.forEach((s) => { const ok = want.has(`${s.on}:${s.dur}`); if (ok) good++; bands[s.first] = ok ? "good" : "bad"; });
     q.bands = bands;
     const ok = key(q.u) === key(q.ev);
     stats.record(ok);
-    drawRhythm($("ans") as unknown as SVGElement, q.ev, { W: 100 + m.total * 20, time: [m.num, m.den], total: m.total, beat: m.beatLen });
+    drawRhythm($("ans") as unknown as SVGSVGElement, q.ev, { W: 100 + m.total * 20, time: [m.num, m.den], total: m.total, beat: m.beatLen });
     redraw();
     const total = want.size;
     let head = ok ? "Goed zo!" : good ? `${good} van ${total} noten staan goed.` : "Dit was het ritme.";
@@ -305,7 +305,7 @@ import "../styles/components.css";
     feedback($("fb"), ok, head, more, () => { fresh(); play(q.ev); });
     const cmp = document.createElement("div");
     cmp.className = "compare";
-    const mk = (label, evs) => {
+    const mk = (label: string, evs: any[]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "go sec";

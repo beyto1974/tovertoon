@@ -53,9 +53,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, nm, bindNames, pitch, playPitch, stopSound, staff, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName, midi } from "../lib/music.js";
-  import { CHORDS, byId, triad } from "../lib/chords.js";
-  import { weakTracker, chipPicker } from "../lib/practice.js";
+  import { $, nm, bindNames, pitch, playPitch, stopSound, staff, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName, midi } from "../lib/music";
+  import { CHORDS, byId, triad } from "../lib/chords";
+  import { weakTracker, chipPicker } from "../lib/practice";
+  import type { Pitch } from "../lib/music";
+  import type { Chord } from "../lib/chords";
 
   // ---- exercise ----
   let omode = store("ch-omode", "staff", ["staff", "ear"]);
@@ -64,13 +66,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   if (hm && hm !== omode) { omode = hm; save("ch-omode", omode); }
   let olevel = store("ch-olevel", "basic", ["basic", "all"]);
   const stats = makeStats($("ostats"), "ch-best");
-  let q = null;
+  let q: any = null;
   // Chords you missed come up more often: weight 1 + 3 per open miss; a right answer pays one miss back.
   let again = store("ch-focus", "on", ["on", "off"]) === "on";
   const weak = weakTracker("ch-weak", '#ofocus [data-v="reset"]');
   function pickChord() { return weak.pick(pool(), null, again); }
   // The chord chips decide what is asked; the difficulty buttons are presets that set the whole set.
-  const levelKeys = (lv) => (lv === "basic" ? ["maj", "min"] : CHORDS.map((c) => c.id));
+  const levelKeys = (lv: string) => (lv === "basic" ? ["maj", "min"] : CHORDS.map((c) => c.id));
   function loadPick() {
     try {
       const v = JSON.parse(localStorage.getItem("ch-pick") || "null");
@@ -101,11 +103,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   }
   function hear() {
     stopSound();
-    q.notes.forEach((p) => playPitch(p, 0, 2.0, 0.34));
+    q.notes.forEach((p: Pitch) => playPitch(p, 0, 2.0, 0.34));
   }
   function explain() {
     const ch = q.ch;
-    const names = q.notes.map((p) => pitchName(p)).join(" – ");
+    const names = q.notes.map((p: Pitch) => pitchName(p)).join(" – ");
     const t3 = midi(q.notes[1]) - midi(q.notes[0]), t5 = midi(q.notes[2]) - midi(q.notes[1]);
     return `${names}: van ${pitchName(q.root)} een ${t3 === 4 ? "grote" : "kleine"} terts (${t3} halve tonen) en daar bovenop een ${t5 === 4 ? "grote" : "kleine"} terts (${t5} halve tonen): dat is ${ch.text}, dus een ${ch.name} akkoord.`;
   }
@@ -116,14 +118,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const extras = [];
     if (!ok) {
       const wnotes = triad(q.root, byId[q.picked]);
-      if (wnotes) extras.push({ label: "▶ Jouw keuze", onClick: () => { stopSound(); wnotes.forEach((p) => playPitch(p, 0, 2.0, 0.34)); } });
+      if (wnotes) extras.push({ label: "▶ Jouw keuze", onClick: () => { stopSound(); wnotes.forEach((p: Pitch) => playPitch(p, 0, 2.0, 0.34)); } });
     }
     feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${q.ch.name} akkoord.`, explain(), next, extras);
     if (omode === "ear") { $("osw").hidden = false; drawTrio(); }
   }
   function drawTrio() {
     const st = staff($("ostaff"), { clef: "treble", width: 340 });
-    q.notes.forEach((p) => st.note(p, 180, { stem: false, accX: 161 }));
+    q.notes.forEach((p: Pitch) => st.note(p, 180, { stem: false, accX: 161 }));
   }
   function render() {
     $("oq").textContent = omode === "staff" ? "Welk akkoord zie je?" : "Welk akkoord hoor je?";
@@ -134,7 +136,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const o = $("oopts");
     o.innerHTML = "";
     q.opts = q.opts || options();
-    q.opts.forEach((ch) => {
+    q.opts.forEach((ch: Chord) => {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.v = ch.id;
@@ -145,7 +147,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     $("ofb").innerHTML = "";
     if (q.done) result();
   }
-  function answer(id) {
+  function answer(id: string) {
     if (q.done) return;
     q.done = true;
     q.picked = id;
@@ -159,8 +161,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   seg($("olevel"), olevel, (v) => { olevel = v; save("ch-olevel", v); pick = new Set(levelKeys(v)); savePick(); drawChips(); q = make(); render(); hear(); });
   /** The difficulty button stays pressed only while the picked chords are exactly that level. */
   function syncLevel() {
-    const same = (lv) => { const k = levelKeys(lv); return k.length === pick.size && k.every((x) => pick.has(x)); };
-    document.querySelectorAll("#olevel button").forEach((b) => b.setAttribute("aria-pressed", String(same(b.dataset.v))));
+    const same = (lv: string) => { const k = levelKeys(lv); return k.length === pick.size && k.every((x: string) => pick.has(x)); };
+    document.querySelectorAll<HTMLElement>("#olevel button").forEach((b) => b.setAttribute("aria-pressed", String(same(b.dataset.v))));
   }
   function drawChips() {
     chipPicker($("cpick"), $("cpickn"), CHORDS, pick, savePick, () => { q = make(); render(); hear(); });

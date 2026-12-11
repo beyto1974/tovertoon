@@ -42,14 +42,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, nm, bindNames, midi, playMidi, stopSound, playSequence, scalePitches, SCALE_PATTERNS, keyboard, store, save, seg, rnd, makeStats, feedback } from "../lib/music.js";
-  import { KIND_NAME, tonicName, tonicPitch, tonicsFor, spell, patternText } from "../lib/scales.js";
+  import { $, nm, bindNames, midi, playMidi, stopSound, playSequence, scalePitches, SCALE_PATTERNS, keyboard, store, save, seg, rnd, makeStats, feedback } from "../lib/music";
+  import type { Pitch } from "../lib/music";
+  import { KIND_NAME, tonicName, tonicPitch, tonicsFor, spell, patternText } from "../lib/scales";
 
   let okind = store("tb-okind", "maj", ["maj", "nat", "all"]);
   let olevel = store("tb-olevel", "easy", ["easy", "all"]);
   const okb = keyboard($("okbd"), (m) => click(m));
   const stats = makeStats($("ostats"), "tb-best");
-  let q = null;
+  let q: any = null;
   function make() {
     for (let n = 0; n < 200; n++) {
       const k = okind === "all" ? ["maj", "nat", "har", "mel"][rnd(4)] : okind;
@@ -65,14 +66,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     $("ohint").textContent = q.hinted ? `Stappen: ${patternText(q.kind)}. Elke H is twee toetsen, h is één toets.` : "Klik de noten van laag naar hoog. De beginnoot staat al aan.";
     const seq = $("seq");
     seq.innerHTML = "";
-    q.ps.forEach((p, i) => {
+    q.ps.forEach((p: Pitch, i: number) => {
       const c = document.createElement("span");
       c.className = "chip " + (i < q.i ? "ok" : "todo");
       c.textContent = i < q.i ? spell(p) : "?";
       seq.append(c);
     });
-    const map = {};
-    q.ps.forEach((p, i) => { if (i < q.i) map[midi(p)] = { cls: i === 0 ? "tonic" : "good", label: spell(p) }; });
+    const map: Record<number, { cls?: string; label?: string }> = {};
+    q.ps.forEach((p: Pitch, i: number) => { if (i < q.i) map[midi(p)] = { cls: i === 0 ? "tonic" : "good", label: spell(p) }; });
     if (q.flash) map[q.flash] = { cls: "bad", label: "" };
     okb.mark(map);
     if (!q.done) $("ofb").innerHTML = "";
@@ -80,7 +81,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     ($("reset") as HTMLButtonElement).disabled = q.i === 1 && !q.done;
     ($("show") as HTMLButtonElement).disabled = q.hinted;
   }
-  function click(m) {
+  function click(m: number) {
     stopSound();
     playMidi(m, 0, 1);
     if (q.done) return;

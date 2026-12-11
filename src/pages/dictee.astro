@@ -128,64 +128,65 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, LETTERS, nm, bindNames, pitch, midi, playMidi, stopSound, staff, el, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, makeStats, feedback } from "../lib/music.js";
-  import { restShape } from "../lib/rhythm.js";
+  import { $, LETTERS, nm, bindNames, pitch, midi, playMidi, stopSound, staff, el, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, makeStats, feedback } from "../lib/music";
+  import { restShape } from "../lib/rhythm";
+  import type { Pitch } from "../lib/music";
 
   // Levels set the starting length and largest leap (both can be changed after), plus the key signatures.
   // n = notes in the quarter-note melody (the first one is given), leap = largest jump in staff positions (1 = steps only, 7 = octave).
-  const LEVELS = {
+  const LEVELS: Record<string, any> = {
     step: { n: 5, keys: [0], leap: 1 },
     leap: { n: 6, keys: [0], leap: 4 },
     keys: { n: 7, keys: [0, 1, 2, -1, -2], leap: 4 },
   };
   const LENS = ["3", "4", "5", "6", "7", "8"], LEAPS = ["1", "2", "3", "4", "7"];
-  const KEYS = { 0: "C", 1: "G", 2: "D", "-1": "F", "-2": "B" }; // major keys; B♭ has its tonic on B♭ (flat from the signature)
+  const KEYS: Record<string, string> = { 0: "C", 1: "G", 2: "D", "-1": "F", "-2": "B" }; // major keys; B♭ has its tonic on B♭ (flat from the signature)
   const SHARPS = ["F", "C", "G", "D", "A", "E", "B"], FLATS = ["B", "E", "A", "D", "G", "C", "F"];
-  const alterOf = (letter, ks) => (ks > 0 && SHARPS.slice(0, ks).includes(letter) ? 1 : ks < 0 && FLATS.slice(0, -ks).includes(letter) ? -1 : 0);
-  const letterAt = (d) => LETTERS[((d % 7) + 7) % 7];
-  const octaveAt = (d) => Math.floor(d / 7);
+  const alterOf = (letter: string, ks: number): number => (ks > 0 && SHARPS.slice(0, ks).includes(letter) ? 1 : ks < 0 && FLATS.slice(0, -ks).includes(letter) ? -1 : 0);
+  const letterAt = (d: number): string => LETTERS[((d % 7) + 7) % 7];
+  const octaveAt = (d: number): number => Math.floor(d / 7);
   // Every note takes its accidental from the key signature, so the answer is only a position on the staff.
-  const pit = (d, ks) => ({ d, alter: alterOf(letterAt(d), ks) });
-  const noteName = (p) => nm(letterAt(p.d) + (p.alter > 0 ? "♯" : p.alter < 0 ? "♭" : ""));
-  const full = (p) => `${noteName(p)}${octaveAt(p.d)}`;
+  const pit = (d: number, ks: number): Pitch => ({ d, alter: alterOf(letterAt(d), ks) });
+  const noteName = (p: Pitch): string => nm(letterAt(p.d) + (p.alter > 0 ? "♯" : p.alter < 0 ? "♭" : ""));
+  const full = (p: Pitch): string => `${noteName(p)}${octaveAt(p.d)}`;
   const D_MIN = pitch("E", 3).d, D_MAX = pitch("D", 6).d; // the B♭ key reaches down to G3, so the lowest clickable note must be below that
   const W = 460;
 
   // One bar of 4/4 in sixteenths: 4 = quarter, 2 = eighth, 8 = half, 6 = dotted quarter. Two eighths on one beat share a beam.
-  const BARS = [
+  const BARS: number[][] = [
     [4, 4, 4, 4], [4, 4, 2, 2, 4], [2, 2, 4, 4, 4], [4, 2, 2, 4, 4], [2, 2, 2, 2, 4, 4], [4, 2, 2, 2, 2, 4],
     [8, 4, 4], [4, 4, 8], [4, 8, 4], [6, 2, 4, 4], [4, 6, 2, 4], [6, 2, 6, 2], [8, 4, 2, 2], [2, 2, 4, 8], [2, 2, 2, 2, 8],
   ];
   // Bars that need a tie: [length, 1] means tied to the next note (a half tied to an eighth lasts 10 sixteenths).
-  const TIE_BARS = [
+  const TIE_BARS: number[][][] = [
     [[8, 1], [2], [4], [2]], [[4], [8, 1], [2], [2]], [[4], [4], [4, 1], [2], [2]], [[2], [8, 1], [2], [4]], [[6, 1], [4], [2], [4]],
   ];
   // What you can write in "Zelf schrijven".
-  const NOTE_VALUES = [[16, "hele", "hele noot"], [12, "halve.", "halve noot met punt"], [8, "halve", "halve noot"], [6, "kwart.", "kwartnoot met punt"], [4, "kwart", "kwartnoot"], [2, "achtste", "achtste"]];
-  const REST_VALUES = [[16, "hele rust", "hele rust"], [8, "halve rust", "halve rust"], [4, "kwartrust", "kwartrust"], [2, "achtste rust", "achtste rust"]];
-  const NAMES = Object.fromEntries(NOTE_VALUES.map(([d, , n]) => [d, n]));
-  const RNAMES = Object.fromEntries(REST_VALUES.map(([d, , n]) => [d, n]));
+  const NOTE_VALUES: [number, string, string][] = [[16, "hele", "hele noot"], [12, "halve.", "halve noot met punt"], [8, "halve", "halve noot"], [6, "kwart.", "kwartnoot met punt"], [4, "kwart", "kwartnoot"], [2, "achtste", "achtste"]];
+  const REST_VALUES: [number, string, string][] = [[16, "hele rust", "hele rust"], [8, "halve rust", "halve rust"], [4, "kwartrust", "kwartrust"], [2, "achtste rust", "achtste rust"]];
+  const NAMES: Record<number, string> = Object.fromEntries(NOTE_VALUES.map(([d, , n]) => [d, n]));
+  const RNAMES: Record<number, string> = Object.fromEntries(REST_VALUES.map(([d, , n]) => [d, n]));
   const MID = pitch("B", 4).d; // the middle line: notes below it get stems up
 
   let level = store("dt-level", "step", Object.keys(LEVELS));
   let rhythm = store("dt-rhythm", "quarters", ["quarters", "mixed", "write"]);
   let len = store("dt-len", String(LEVELS[level].n), LENS);
   let maxLeap = store("dt-leap", String(LEVELS[level].leap), LEAPS);
-  const press = (box, v) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  const press = (box: HTMLElement, v: string) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   // The length only applies to the quarter-note melody; other rhythms fill one bar.
-  const syncLen = () => $("len").querySelectorAll("button").forEach((b) => (b.disabled = rhythm !== "quarters"));
-  let q = null, busy = false, timers = [], armed = false;
+  const syncLen = () => $("len").querySelectorAll("button").forEach((b: HTMLButtonElement) => (b.disabled = rhythm !== "quarters"));
+  let q: any = null, busy = false, timers: number[] = [], armed = false;
   const stats = makeStats($("stats"), "dt-best");
 
   // Events: {on, dur, rest, tie (tied to the next note), p (pitch), fixed (given)}. Times in sixteenths.
-  const isPartner = (evs, i) => i > 0 && evs[i - 1].tie && !evs[i].rest;
-  const isSlot = (evs, i) => !evs[i].rest && !isPartner(evs, i) && !evs[i].fixed;
-  const slots = (evs) => evs.map((_, i) => i).filter((i) => isSlot(evs, i));
-  const used = (evs) => evs.reduce((a, e) => a + e.dur, 0);
+  const isPartner = (evs: any[], i: number) => i > 0 && evs[i - 1].tie && !evs[i].rest;
+  const isSlot = (evs: any[], i: number) => !evs[i].rest && !isPartner(evs, i) && !evs[i].fixed;
+  const slots = (evs: any[]): number[] => evs.map((_, i) => i).filter((i) => isSlot(evs, i));
+  const used = (evs: any[]): number => evs.reduce((a, e) => a + e.dur, 0);
   /** What can be heard: tied notes merge into one, rests stay silent. */
-  function sounding(evs) {
-    const out = [];
-    evs.forEach((e, i) => {
+  function sounding(evs: any[]) {
+    const out: any[] = [];
+    evs.forEach((e: any, i: number) => {
       if (isPartner(evs, i) && out.length && !out[out.length - 1].rest) {
         out[out.length - 1].dur += e.dur;
         out[out.length - 1].last = i;
@@ -193,24 +194,24 @@ import "../styles/components.css";
     });
     return out;
   }
-  const describe = (evs) => {
+  const describe = (evs: any[]): string => {
     let s = "";
-    evs.forEach((e, i) => {
+    evs.forEach((e: any, i: number) => {
       s += (i === 0 ? "" : isPartner(evs, i) ? " ⌒ " : ", ") + (e.rest ? RNAMES[e.dur] || `rust (${e.dur})` : NAMES[e.dur] || `noot (${e.dur})`);
     });
     return s;
   };
 
   // ---- generating a melody ----
-  function rhythmSpec(mode) {
+  function rhythmSpec(mode: string) {
     if (mode === "quarters") return Array(+len).fill(0).map(() => ({ dur: 4, rest: false, tie: false }));
-    if (mode === "mixed") return BARS[rnd(BARS.length)].map((dur) => ({ dur, rest: false, tie: false }));
-    if (Math.random() < 0.45) return TIE_BARS[rnd(TIE_BARS.length)].map(([dur, tie]) => ({ dur, rest: false, tie: !!tie }));
-    const spec = BARS[rnd(BARS.length)].map((dur) => ({ dur, rest: false, tie: false }));
+    if (mode === "mixed") return BARS[rnd(BARS.length)].map((dur: number) => ({ dur, rest: false, tie: false }));
+    if (Math.random() < 0.45) return TIE_BARS[rnd(TIE_BARS.length)].map(([dur, tie]: number[]) => ({ dur, rest: false, tie: !!tie }));
+    const spec = BARS[rnd(BARS.length)].map((dur: number) => ({ dur, rest: false, tie: false }));
     // turn up to two eighths, quarters or halves into rests, keeping at least three sounding notes
     for (let k = rnd(3); k > 0; k--) {
       const i = rnd(spec.length);
-      if ([2, 4, 8].includes(spec[i].dur) && spec.filter((e) => !e.rest).length > 3) spec[i].rest = true;
+      if ([2, 4, 8].includes(spec[i].dur) && spec.filter((e: any) => !e.rest).length > 3) spec[i].rest = true;
     }
     return spec;
   }
@@ -219,7 +220,7 @@ import "../styles/components.css";
     for (let attempt = 0; attempt < 300; attempt++) {
       const ks = lv.keys[rnd(lv.keys.length)];
       const spec = rhythmSpec(rhythm);
-      const groups = spec.filter((e, i) => !e.rest && !(i > 0 && spec[i - 1].tie)).length; // pitches to write
+      const groups = spec.filter((e: any, i: number) => !e.rest && !(i > 0 && spec[i - 1].tie)).length; // pitches to write
       const t = pitch(KEYS[ks], ks === -2 ? 3 : 4).d; // tonic position; the B♭ key sits an octave lower to stay on the staff
       const lo = t - 2, hi = t + 9;
       const ds = [t + [0, 2, 4][rnd(3)]];
@@ -234,29 +235,29 @@ import "../styles/components.css";
         leapBefore = Math.abs(s) > 1;
       }
       if (ds.length < groups) continue;
-      let on = 0, k = 0, prev = null;
-      const ev = spec.map((e, i) => {
-        const o = { on, dur: e.dur, rest: e.rest, tie: e.tie, p: null };
+      let on = 0, k = 0, prev: any = null;
+      const ev = spec.map((e: any, i: number) => {
+        const o: any = { on, dur: e.dur, rest: e.rest, tie: e.tie, p: null };
         if (!e.rest) { o.p = i > 0 && spec[i - 1].tie ? prev : pit(ds[k++], ks); prev = o.p; }
         on += e.dur;
         return o;
       });
-      const key = ev.map((e) => `${e.dur}${e.rest ? "r" : ""}${e.tie ? "t" : ""}:${e.p ? e.p.d : ""}`).join();
+      const key = ev.map((e: any) => `${e.dur}${e.rest ? "r" : ""}${e.tie ? "t" : ""}:${e.p ? e.p.d : ""}`).join();
       if (q && q.key === key && q.ks === ks) continue;
       const write = rhythm === "write";
-      const u = write ? [] : ev.map((e, i) => ({ ...e, p: i === 0 ? e.p : null, fixed: i === 0 }));
+      const u: any[] = write ? [] : ev.map((e: any, i: number) => ({ ...e, p: i === 0 ? e.p : null, fixed: i === 0 }));
       return { ks, ev, u, key, mode: rhythm, write, total: rhythm === "quarters" ? ev.length * 4 : 16, active: write ? -1 : slots(u)[0], done: false };
     }
   }
 
   // ---- drawing ----
   /** Draws a staff with the key signature and the events at their place in the bar. */
-  function draw(svg, evs, o = {}) {
+  function draw(svg: SVGSVGElement, evs: any[], o: any = {}) {
     const st = staff(svg, { clef: "treble", width: W, keysig: q.ks });
     const top = STAFF_BOTTOM - 4 * GAP;
     const timed = q.mode !== "quarters";
     const x0 = st.x + (timed ? 36 : 18), span = W - 30 - x0;
-    const xs = evs.map((e) => x0 + (e.on / q.total) * span);
+    const xs = evs.map((e: any) => x0 + (e.on / q.total) * span);
     if (timed) {
       const style = "font:800 34px var(--display);fill:var(--ink);text-anchor:middle";
       svg.append(el("text", { x: st.x + 10, y: STAFF_BOTTOM - 2 * GAP - 2, style }, "4"));
@@ -265,16 +266,16 @@ import "../styles/components.css";
     }
     if (o.active != null && o.active >= 0 && xs[o.active] != null) svg.append(el("rect", { class: "col", x: xs[o.active] - 15, y: top - 26, width: 30, height: 4 * GAP + 52, rx: 8 }));
     const ghost = pit(MID, q.ks);
-    const P = evs.map((e) => (e.rest ? null : e.p || (o.ghost ? ghost : null)));
+    const P: any[] = evs.map((e: any) => (e.rest ? null : e.p || (o.ghost ? ghost : null)));
     // two eighths on the same beat share a beam
-    const pairs = [], inPair = new Set();
-    evs.forEach((e, i) => {
+    const pairs: any[] = [], inPair = new Set();
+    evs.forEach((e: any, i: number) => {
       const n = evs[i + 1];
       if (n && !inPair.has(i) && e.dur === 2 && n.dur === 2 && !e.rest && !n.rest && !e.tie && e.on % 4 === 0 && P[i] && P[i + 1]) { pairs.push([i, i + 1]); inPair.add(i); inPair.add(i + 1); }
     });
-    const stemUp = P.map((p) => (p ? p.d < MID : true));
+    const stemUp = P.map((p: any) => (p ? p.d < MID : true));
     pairs.forEach(([a, b]) => { stemUp[a] = stemUp[b] = (P[a].d + P[b].d) / 2 < MID; });
-    const stem = (i, x, y, tip) => {
+    const stem = (i: number, x: number, y: number, tip: number) => {
       const sx = stemUp[i] ? x + 8.3 : x - 8.3;
       svg.append(el("line", { class: "stem", x1: sx, x2: sx, y1: y, y2: tip }));
       return sx;
@@ -312,10 +313,10 @@ import "../styles/components.css";
     });
     return xs;
   }
-  let cols = [];
+  let cols: number[] = [];
   const phase = () => (!q.write || used(q.u) === 16 ? "pitch" : "rhythm");
   const ready = () => phase() === "pitch" && slots(q.u).length > 0 && slots(q.u).every((i) => q.u[i].p);
-  function redraw(extra = {}) {
+  function redraw(extra: any = {}) {
     const ph = phase();
     cols = draw($("mine"), q.u, { slots: !q.done && ph === "pitch", ghost: q.write && !q.done, active: q.done || ph !== "pitch" ? null : q.active, marks: q.marks, ...extra });
     $("mine").classList.toggle("pick", !q.done && ph === "pitch");
@@ -330,14 +331,14 @@ import "../styles/components.css";
       $("down").disabled = !!cur && cur.d <= D_MIN;
     }
     $("check").disabled = !ready() || q.done;
-    $("own").disabled = busy || !q.u.some((e) => !e.rest);
+    $("own").disabled = busy || !q.u.some((e: any) => !e.rest);
     // palette
     const pal = q.write && !q.done;
     $("pal").hidden = !pal;
     if (pal) {
       const rem = 16 - used(q.u), last = q.u[q.u.length - 1];
-      $("palnotes").querySelectorAll("button").forEach((b) => { b.disabled = Number(b.dataset.d) > rem; });
-      $("palrests").querySelectorAll("button").forEach((b) => { b.disabled = Number(b.dataset.d) > rem || !!(last && last.tie); });
+      $("palnotes").querySelectorAll("button").forEach((b: HTMLButtonElement) => { b.disabled = Number(b.dataset.d) > rem; });
+      $("palrests").querySelectorAll("button").forEach((b: HTMLButtonElement) => { b.disabled = Number(b.dataset.d) > rem || !!(last && last.tie); });
       $("tie").disabled = !last || last.rest || rem === 0;
       $("tie").setAttribute("aria-pressed", String(!!(last && last.tie)));
       $("undo").disabled = $("clear").disabled = q.u.length === 0;
@@ -358,18 +359,18 @@ import "../styles/components.css";
     busy = false;
   }
   const U = 0.15; // seconds per sixteenth: a quarter note lasts 0.6 s
-  function playEvents(evs, ghost) {
+  function playEvents(evs: any[], ghost: boolean) {
     const list = sounding(evs).filter((x) => !x.rest && (x.d != null || ghost));
     if (busy || !list.length) return;
     stopAll();
     busy = true;
     $("listen").disabled = $("own").disabled = true;
-    list.forEach((x) => {
+    list.forEach((x: any) => {
       const p = pit(x.d != null ? x.d : MID, q.ks), t = x.on * U;
       playMidi(midi(p), t, Math.min(1.6, Math.max(0.4, x.dur * U * 1.3)), 0.45);
       timers.push(setTimeout(() => { if (q) redraw({ hl: x.first }); }, 100 + t * 1000));
     });
-    const end = Math.max(...list.map((x) => x.on + x.dur));
+    const end = Math.max(...list.map((x: any) => x.on + x.dur));
     timers.push(setTimeout(() => {
       busy = false;
       $("listen").disabled = false;
@@ -381,7 +382,7 @@ import "../styles/components.css";
   const playOwn = () => playEvents(q.u, true);
 
   // ---- writing the rhythm ----
-  function addEvent(dur, rest) {
+  function addEvent(dur: number, rest: boolean) {
     if (!q.write || q.done) return;
     const rem = 16 - used(q.u), last = q.u[q.u.length - 1];
     if (dur > rem || (rest && last && last.tie)) return;
@@ -390,7 +391,7 @@ import "../styles/components.css";
     q.active = slots(q.u)[0];
     redraw();
   }
-  function palette(host, values, rest) {
+  function palette(host: HTMLElement, values: [number, string, string][], rest: boolean) {
     values.forEach(([dur, text, aria]) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -414,7 +415,7 @@ import "../styles/components.css";
   $("clear").onclick = () => { q.u = []; q.active = -1; redraw(); };
 
   // ---- writing the pitches ----
-  function place(i, d) {
+  function place(i: number, d: number) {
     if (!q || q.done || phase() !== "pitch" || !q.u[i] || !isSlot(q.u, i)) return;
     const p = pit(Math.max(D_MIN, Math.min(D_MAX, d)), q.ks);
     q.u[i].p = p;
@@ -422,7 +423,7 @@ import "../styles/components.css";
     q.active = i;
     redraw();
   }
-  $("mine").onclick = (e) => {
+  $("mine").onclick = (e: MouseEvent) => {
     if (!q || q.done || phase() !== "pitch") return;
     const svg = $("mine"), pt = svg.createSVGPoint();
     pt.x = e.clientX;
@@ -437,10 +438,10 @@ import "../styles/components.css";
     const nextEmpty = slots(q.u).find((i) => !q.u[i].p);
     if (nextEmpty != null) { q.active = nextEmpty; redraw(); }
   };
-  const move = (delta) => {
+  const move = (delta: number) => {
     const sl = slots(q.u), k = sl.indexOf(q.active);
     if (k < 0) return;
-    const given = q.u.find((e) => e.fixed && e.p);
+    const given = q.u.find((e: any) => e.fixed && e.p);
     const before = k > 0 ? q.u[sl[k - 1]].p : given && given.p;
     place(q.active, (q.u[q.active].p || before || pit(MID, q.ks)).d + delta);
   };
@@ -458,18 +459,18 @@ import "../styles/components.css";
     stopAll();
     $("listen").disabled = false;
     const A = sounding(q.ev), B = sounding(q.u);
-    const sameRhythm = A.length === B.length && A.every((a, i) => a.on === B[i].on && a.dur === B[i].dur && a.rest === B[i].rest);
+    const sameRhythm = A.length === B.length && A.every((a: any, i: number) => a.on === B[i].on && a.dur === B[i].dur && a.rest === B[i].rest);
     // a written note is right when a note of the answer starts at the same moment with the same pitch
-    const good = (b) => (b.rest ? A.some((a) => a.rest && a.on === b.on && a.dur === b.dur) : A.some((a) => !a.rest && a.on === b.on && a.d === b.d));
+    const good = (b: any) => (b.rest ? A.some((a) => a.rest && a.on === b.on && a.dur === b.dur) : A.some((a) => !a.rest && a.on === b.on && a.d === b.d));
     q.marks = q.u.map(() => "");
     B.forEach((b) => {
       if (q.u[b.first].fixed) return;
       for (let i = b.first; i <= b.last; i++) q.marks[i] = good(b) ? "good" : "bad";
     });
-    const given = (a) => q.mode !== "write" && a.first === 0;
-    const notesA = A.filter((a) => !a.rest);
-    const pitchRight = notesA.filter((a) => !given(a) && B.some((b) => !b.rest && b.on === a.on && b.d === a.d)).length;
-    const total = notesA.filter((a) => !given(a)).length;
+  const given = (a: any) => q.mode !== "write" && a.first === 0;
+    const notesA = A.filter((a: any) => !a.rest);
+    const pitchRight = notesA.filter((a: any) => !given(a) && B.some((b) => !b.rest && b.on === a.on && b.d === a.d)).length;
+    const total = notesA.filter((a: any) => !given(a)).length;
     q.result = { sameRhythm, pitchRight, total, A, B, notesA, given };
     stats.record(sameRhythm && pitchRight === total);
     showResult();
@@ -487,16 +488,16 @@ import "../styles/components.css";
       else lines.push("Het ritme klopt.");
     }
     lines.push(`${pitchRight} van ${total} noten goed.`);
-    const wrong = notesA.map((a, k) => ({ a, k })).filter(({ a }) => !given(a) && !B.some((b) => !b.rest && b.on === a.on && b.d === a.d));
+    const wrong = notesA.map((a: any, k: number) => ({ a, k })).filter(({ a }: any) => !given(a) && !B.some((b: any) => !b.rest && b.on === a.on && b.d === a.d));
     if (wrong.length) {
-      lines.push(wrong.map(({ a, k }) => {
-        const b = B.find((x) => !x.rest && x.on === a.on);
+      lines.push(wrong.map(({ a, k }: any) => {
+        const b = B.find((x: any) => !x.rest && x.on === a.on);
         return `Noot ${k + 1}: ${b ? `jij schreef ${full(pit(b.d, q.ks))}, ` : "op die plek schreef je geen noot, "}het was ${full(q.ev[a.first].p)}.`;
       }).join(" "));
     }
     lines.push(ok ? "Tip: probeer het nu eens met een hoger niveau of een lastiger ritme." : "Tip: luister of de melodie na elke noot stijgt of daalt, en hoe ver. Een stap is een naburige lijn of ruimte, een sprong slaat er minstens één over.");
     feedback($("fb"), ok, ok ? "Foutloos!" : "Bijna.", lines.join("\n"), next);
-    $("fb").querySelectorAll("p").forEach((p) => (p.style.whiteSpace = "pre-line"));
+    $("fb").querySelectorAll("p").forEach((p: HTMLElement) => (p.style.whiteSpace = "pre-line"));
   }
   $("check").onclick = check;
 
@@ -509,7 +510,7 @@ import "../styles/components.css";
     $("listen").textContent = "▶ Luister";
     const ks = q.ks;
     const key = `De toonsoort is ${nm(KEYS[ks] + (ks === -2 ? "♭" : ""))} groot${ks ? ` (${Math.abs(ks)} ${ks > 0 ? (ks === 1 ? "kruis" : "kruisen") : ks === -1 ? "mol" : "mollen"})` : ""}.`;
-    const first = q.ev.find((e) => !e.rest);
+    const first = q.ev.find((e: any) => !e.rest);
     if (q.write) $("hint").textContent = `${key} Schrijf eerst het ritme met noten, rusten en bindbogen tot de maat vol is. Daarna zet je de noten. De melodie begint met ${full(first.p)}.`;
     else $("hint").textContent = `${key}${q.mode === "mixed" ? " Het ritme staat er al." : ""} De eerste noot is gegeven en klinkt. Schrijf de andere ${slots(q.u).length} noten.`;
     redraw();

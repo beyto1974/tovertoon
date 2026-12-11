@@ -1,26 +1,37 @@
 // Shared music helpers for the lesson pages: note names, pitches, staff drawing and sound.
 
-export const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
-export const SOLFEGE = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
-export const SEMI = [0, 2, 4, 5, 7, 9, 11];
+/** A pitch: d = diatonic number (octave*7 + letter index, C4 = 28), alter = -1, 0 or 1. */
+export interface Pitch { d: number; alter: number; }
+export interface NoteOpts { cls?: string; hollow?: boolean; stem?: boolean; accX?: number; noAcc?: boolean; keepAcc?: boolean; }
+export interface ExtraButton { label: string; onClick: () => void; }
+export interface StaffApi {
+  svg: SVGSVGElement; clef: string; W: number; x: number;
+  y(d: number): number;
+  note(p: Pitch, nx: number, o?: NoteOpts): SVGElement;
+}
 
-export const $ = (id) => document.getElementById(id);
-export const rnd = (n) => Math.floor(Math.random() * n);
-export function shuffle(a) {
+export const LETTERS: string[] = ["C", "D", "E", "F", "G", "A", "B"];
+export const SOLFEGE: string[] = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+export const SEMI: number[] = [0, 2, 4, 5, 7, 9, 11];
+
+/** Element by id. Typed loose on purpose: pages mix HTML and SVG helpers on the same element. */
+export const $ = (id: string): any => document.getElementById(id);
+export const rnd = (n: number): number => Math.floor(Math.random() * n);
+export function shuffle<T>(a: T[]): T[] {
   for (let i = a.length - 1; i > 0; i--) {
     const j = rnd(i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 }
-export function store(key, fallback, allowed) {
+export function store(key: string, fallback: string, allowed?: string[]): string {
   try {
     const v = localStorage.getItem(key);
     if (v !== null && (!allowed || allowed.includes(v))) return v;
   } catch (e) {}
   return fallback;
 }
-export function save(key, value) {
+export function save(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch (e) {}
@@ -28,14 +39,14 @@ export function save(key, value) {
 
 // ---- note names (Do Re Mi or letters), shared by all pages ----
 let namesMode = store("tt-names", "do", ["do", "abc"]);
-const listeners = [];
-export const names = () => namesMode;
+const listeners: (() => void)[] = [];
+export const names = (): string => namesMode;
 /** Name of a letter with optional accidental text, e.g. "F♯" -> "Fa♯". */
-export const nm = (n) => (namesMode === "do" ? SOLFEGE[LETTERS.indexOf(n[0])] + n.slice(1) : n);
-export function bindNames(box, onChange) {
+export const nm = (n: string): string => (namesMode === "do" ? SOLFEGE[LETTERS.indexOf(n[0])] + n.slice(1) : n);
+export function bindNames(box: HTMLElement, onChange: () => void): void {
   const sync = () =>
-    box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.n === namesMode)));
-  box.querySelectorAll("button").forEach((b) => {
+    box.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.n === namesMode)));
+  box.querySelectorAll<HTMLElement>("button").forEach((b) => {
     b.onclick = () => {
       namesMode = b.dataset.n;
       save("tt-names", namesMode);
@@ -49,20 +60,20 @@ export function bindNames(box, onChange) {
 
 // ---- pitches ----
 // A pitch is {d, alter}: d = diatonic number (octave*7 + letter index, C4 = 28), alter = -1, 0 or 1.
-export const pitch = (letter, octave, alter = 0) => ({ d: octave * 7 + LETTERS.indexOf(letter), alter });
-export const letterOf = (p) => LETTERS[((p.d % 7) + 7) % 7];
-export const octaveOf = (p) => Math.floor(p.d / 7);
-export const midi = (p) => 12 * (octaveOf(p) + 1) + SEMI[((p.d % 7) + 7) % 7] + p.alter;
-export const accText = (alter) => (alter > 0 ? "♯" : alter < 0 ? "♭" : "");
-export const pitchName = (p) => nm(letterOf(p) + accText(p.alter));
-export const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+export const pitch = (letter: string, octave: number, alter = 0): Pitch => ({ d: octave * 7 + LETTERS.indexOf(letter), alter });
+export const letterOf = (p: Pitch): string => LETTERS[((p.d % 7) + 7) % 7];
+export const octaveOf = (p: Pitch): number => Math.floor(p.d / 7);
+export const midi = (p: Pitch): number => 12 * (octaveOf(p) + 1) + SEMI[((p.d % 7) + 7) % 7] + p.alter;
+export const accText = (alter: number): string => (alter > 0 ? "♯" : alter < 0 ? "♭" : "");
+export const pitchName = (p: Pitch): string => nm(letterOf(p) + accText(p.alter));
+export const freq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 // ---- sound ----
-let ctx = null, master = null, verb = null;
+let ctx: any = null, master: any = null, verb: any = null;
 export function audio() {
   try {
     if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
       // Everything goes through a gentle limiter: two notes at once (an interval, a chord) would otherwise clip.
       const lim = ctx.createDynamicsCompressor();
       lim.threshold.value = -14;
@@ -92,7 +103,7 @@ export function audio() {
   } catch (e) {}
   return ctx;
 }
-const sounding = new Set();
+const sounding = new Set<{ o: { stop(t?: number): void; disconnect(): void }; out: GainNode; }>();
 /** Cuts every tone that is playing or still scheduled, so two sounds never overlap. */
 export function stopSound() {
   sounding.forEach(({ o, out }) => {
@@ -101,7 +112,7 @@ export function stopSound() {
   sounding.clear();
 }
 /** Plays a soft piano-like tone. `when` is seconds from now. */
-export function playMidi(m, when = 0, dur = 1.2, vol = 0.5) {
+export function playMidi(m: number, when = 0, dur = 1.2, vol = 0.5): void {
   const c = audio();
   if (!c) return;
   const t = c.currentTime + when + 0.02;
@@ -122,7 +133,8 @@ export function playMidi(m, when = 0, dur = 1.2, vol = 0.5) {
   out.connect(master);
   out.connect(verb);
   // Two detuned layers give the width of a real unison; soft upper partials give it body.
-  [[0, 0.55, "sine", 1], [-4, 0.5, "triangle", 0.7], [4, 0.45, "sine", 1], [12, 0.12, "sine", 0.9], [19, 0.06, "sine", 0.8]].forEach(([cents, a, type, decay]) => {
+  const layers: [number, number, OscillatorType, number][] = [[0, 0.55, "sine", 1], [-4, 0.5, "triangle", 0.7], [4, 0.45, "sine", 1], [12, 0.12, "sine", 0.9], [19, 0.06, "sine", 0.8]];
+  layers.forEach(([cents, a, type, decay]) => {
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = type;
@@ -138,24 +150,24 @@ export function playMidi(m, when = 0, dur = 1.2, vol = 0.5) {
     o.onended = () => sounding.delete(rec);
   });
 }
-export const playPitch = (p, when, dur, vol) => playMidi(midi(p), when, dur, vol);
+export const playPitch = (p: Pitch, when?: number, dur?: number, vol?: number) => playMidi(midi(p), when, dur, vol);
 
 // ---- staff drawing ----
 const NS = "http://www.w3.org/2000/svg";
-export function el(tag, attrs = {}, text) {
+export function el(tag: string, attrs: Record<string, string | number> = {}, text?: string): SVGElement {
   const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  for (const k in attrs) e.setAttribute(k, String(attrs[k]));
   if (text) e.textContent = text;
   return e;
 }
 export const GAP = 16; // distance between staff lines
-export const CLEFS = {
+export const CLEFS: Record<string, { d0: number; glyph: string; size: number; dy: number; anchor: number }> = {
   treble: { d0: 30, glyph: "\u{1D11E}", size: 72, dy: 13, anchor: 1 }, // bottom line E4, glyph wraps the G line
   bass: { d0: 18, glyph: "\u{1D122}", size: 72, dy: 46, anchor: 3 }, // bottom line G2, glyph sits on the F line
 };
 export const STAFF_BOTTOM = 150;
 
-export function accGlyph(g, flat, cx, cy, cls) {
+export function accGlyph(g: SVGElement, flat: boolean, cx: number, cy: number, cls?: string): void {
   const grp = el("g", {
     fill: "none",
     "stroke-linecap": "round",
@@ -174,13 +186,13 @@ export function accGlyph(g, flat, cx, cy, cls) {
   g.append(grp);
 }
 
-export const yOf = (clef, d) => STAFF_BOTTOM - ((d - CLEFS[clef].d0) * GAP) / 2;
+export const yOf = (clef: string, d: number): number => STAFF_BOTTOM - ((d - CLEFS[clef].d0) * GAP) / 2;
 
 /**
  * Draws an empty staff with a clef into `svg` and returns helpers for adding notes.
  * opts: {clef, width, keysig: number of sharps(+) or flats(-)}
  */
-export function staff(svg, opts = {}) {
+export function staff(svg: SVGSVGElement, opts: { clef?: string; width?: number; keysig?: number } = {}): StaffApi {
   const clef = opts.clef || "treble";
   const W = opts.width || 340;
   svg.innerHTML = "";
@@ -203,11 +215,11 @@ export function staff(svg, opts = {}) {
     }
     x += Math.abs(ks) * 16 + 10;
   }
-  const api = {
+  const api: StaffApi = {
     svg, clef, W, x,
-    y: (d) => yOf(clef, d),
+    y: (d: number): number => yOf(clef, d),
     /** Draw a notehead (with ledger lines, stem and accidental) at horizontal position nx. */
-    note(p, nx, o = {}) {
+    note(p: Pitch, nx: number, o: NoteOpts = {}): SVGElement {
       const y = yOf(clef, p.d);
       const d0 = c.d0;
       const g = el("g", { class: o.cls || "" });
@@ -230,7 +242,7 @@ export function staff(svg, opts = {}) {
 }
 
 // ---- practice helpers ----
-export function makeStats(root, bestKey) {
+export function makeStats(root: HTMLElement, bestKey: string): { record(ok: boolean): void } {
   let score = 0, rounds = 0, streak = 0, best = Number(store(bestKey, "0")) || 0;
   const draw = () => {
     root.innerHTML = `<div class="stat"><small>Score</small><b>${score}/${rounds}</b></div><div class="stat"><small>Reeks</small><b>${streak}</b></div><div class="stat"><small>Beste reeks</small><b>${best}</b></div>`;
@@ -245,7 +257,7 @@ export function makeStats(root, bestKey) {
   };
 }
 /** Shows right/wrong feedback with an explanation, optional extra buttons (e.g. "play what you picked") and a next button inside `fb`. */
-export function feedback(fb, ok, head, explain, onNext, extras = []) {
+export function feedback(fb: HTMLElement, ok: boolean, head: string, explain?: string, onNext?: () => void, extras: ExtraButton[] = []): void {
   fb.innerHTML = "";
   const m = document.createElement("div");
   m.className = "msg";
@@ -278,15 +290,15 @@ export function feedback(fb, ok, head, explain, onNext, extras = []) {
   n.focus({ preventScroll: true });
 }
 /** Marks option buttons (data-v) after an answer. */
-export function markOptions(box, correct, picked) {
-  [...box.children].forEach((b) => {
+export function markOptions(box: HTMLElement, correct: string | number, picked: string | number | null): void {
+  ([...box.children] as HTMLButtonElement[]).forEach((b) => {
     b.disabled = true;
     if (b.dataset.v === String(correct)) b.classList.add("right");
     else if (b.dataset.v === String(picked)) b.classList.add("wrong");
   });
 }
-export function seg(box, value, fn) {
-  const sync = (v) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+export function seg(box: HTMLElement, value: string, fn: (v: string) => void): void {
+  const sync = (v: string): void => box.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   box.querySelectorAll("button").forEach((b) => {
     b.onclick = () => { sync(b.dataset.v); fn(b.dataset.v); };
   });
@@ -297,24 +309,24 @@ export function seg(box, value, fn) {
 const MAJ_S = ["C", "G", "D", "A", "E", "B", "F♯", "C♯"], MIN_S = ["A", "E", "B", "F♯", "C♯", "G♯", "D♯", "A♯"];
 const MAJ_F = ["C", "F", "B♭", "E♭", "A♭", "D♭", "G♭", "C♭"], MIN_F = ["A", "D", "G", "C", "F", "B♭", "E♭", "A♭"];
 /** Key names for a signature: v > 0 sharps, v < 0 flats. */
-export const keyNames = (v) => (v >= 0 ? { maj: MAJ_S[v], min: MIN_S[v] } : { maj: MAJ_F[-v], min: MIN_F[-v] });
-export const splitName = (n) => ({ letter: n[0], alter: n.endsWith("♯") ? 1 : n.endsWith("♭") ? -1 : 0 });
-export const SCALE_PATTERNS = {
+export const keyNames = (v: number): Record<string, string> => (v >= 0 ? { maj: MAJ_S[v], min: MIN_S[v] } : { maj: MAJ_F[-v], min: MIN_F[-v] });
+export const splitName = (n: string): { letter: string; alter: number } => ({ letter: n[0], alter: n.endsWith("♯") ? 1 : n.endsWith("♭") ? -1 : 0 });
+export const SCALE_PATTERNS: Record<string, number[]> = {
   maj: [0, 2, 4, 5, 7, 9, 11, 12],
   nat: [0, 2, 3, 5, 7, 8, 10, 12],
   har: [0, 2, 3, 5, 7, 8, 11, 12],
   mel: [0, 2, 3, 5, 7, 9, 11, 12],
 };
-const semisOf = (p) => SEMI[((p.d % 7) + 7) % 7] + 12 * Math.floor(p.d / 7);
+const semisOf = (p: Pitch) => SEMI[((p.d % 7) + 7) % 7] + 12 * Math.floor(p.d / 7);
 /** Eight pitches of a scale starting on tonic (spelled correctly, one letter per degree). */
-export function scalePitches(tonic, kind) {
+export function scalePitches(tonic: Pitch, kind: string): Pitch[] {
   const base = semisOf(tonic) + tonic.alter;
   return SCALE_PATTERNS[kind].map((s, i) => {
     const d = tonic.d + i;
-    return { d, alter: base + s - semisOf({ d }) };
+    return { d, alter: base + s - semisOf({ d } as Pitch) };
   });
 }
-export function playSequence(ps, step = 0.42) {
+export function playSequence(ps: Pitch[], step = 0.42): void {
   stopSound();
   ps.forEach((p, i) => playPitch(p, i * step, 0.9, 0.45));
 }
@@ -325,7 +337,7 @@ const BLACK_PC = [1, 3, 6, 8, 10];
  * Draws a two-octave keyboard into `svg`. Returns {mark(map), keys}:
  * map is {midi: {cls, label}}; cls is one of "scale", "tonic", "good", "bad".
  */
-export function keyboard(svg, onKey) {
+export function keyboard(svg: SVGSVGElement, onKey?: (m: number) => void): { keys: Record<number, { r: SVGElement; t: SVGElement; black: boolean }>; mark(map: Record<number, { cls?: string; label?: string } | undefined>): void; } {
   const LOW = 60, HIGH = 84;
   const W = 700, H = 170;
   svg.setAttribute("viewBox", `0 0 ${W} ${H + 24}`);
@@ -333,10 +345,10 @@ export function keyboard(svg, onKey) {
   const whites = [];
   for (let m = LOW; m <= HIGH; m++) if (!BLACK_PC.includes(m % 12)) whites.push(m);
   const ww = W / whites.length;
-  const keys = {};
+  const keys: Record<number, { r: SVGElement; t: SVGElement; black: boolean }> = {};
   const g = el("g");
   svg.append(g);
-  const mk = (m, x, w, h, black) => {
+  const mk = (m: number, x: number, w: number, h: number, black: boolean): [SVGElement, SVGElement] => {
     const r = el("rect", { class: "key " + (black ? "bk" : "wk"), x, y: 0, width: w, height: h, rx: 6, "data-m": m, tabindex: 0, role: "button", "aria-label": "toets " + m });
     const t = el("text", { class: "kl", x: x + w / 2, y: black ? h - 12 : h - 12, "text-anchor": "middle" });
     const act = () => onKey && onKey(m);
@@ -345,7 +357,7 @@ export function keyboard(svg, onKey) {
     keys[m] = { r, t, black };
     return [r, t];
   };
-  whites.forEach((m, i) => { const [r, t] = mk(m, i * ww + 1, ww - 2, H, false); g.append(r); keys[m].t = t; });
+  whites.forEach((m: number, i: number) => { const [r, t] = mk(m, i * ww + 1, ww - 2, H, false); g.append(r); keys[m].t = t; });
   const bw = ww * 0.6;
   for (let m = LOW; m <= HIGH; m++) {
     if (!BLACK_PC.includes(m % 12)) continue;
@@ -357,9 +369,9 @@ export function keyboard(svg, onKey) {
   Object.values(keys).forEach((k) => svg.append(k.t));
   return {
     keys,
-    mark(map) {
+      mark(map: Record<number, { cls?: string; label?: string } | undefined>): void {
       Object.entries(keys).forEach(([m, k]) => {
-        const v = map && map[m];
+        const v = map && map[Number(m)];
         k.r.setAttribute("class", "key " + (k.black ? "bk" : "wk") + (v ? " " + v.cls : ""));
         k.t.textContent = v && v.label ? v.label : "";
         k.t.setAttribute("class", "kl" + (k.black ? " onblack" : ""));

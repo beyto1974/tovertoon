@@ -66,8 +66,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, nm, bindNames, midi, accText, playMidi, stopSound, playSequence, scalePitches, SCALE_PATTERNS, staff, keyboard, store, save, letterOf } from "../lib/music.js";
-  import { KIND_NAME, stepLabel, tonicName, tonicPitch, tonicsFor } from "../lib/scales.js";
+  import { $, nm, bindNames, midi, accText, playMidi, stopSound, playSequence, scalePitches, SCALE_PATTERNS, staff, keyboard, store, save, letterOf } from "../lib/music";
+  import type { Tonic } from "../lib/scales";
+  import { KIND_NAME, stepLabel, tonicName, tonicPitch, tonicsFor } from "../lib/scales";
 
   // ---- explore ----
   const kb = keyboard($("kbd"), (m) => { stopSound(); playMidi(m, 0, 1.1); });
@@ -80,8 +81,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     sel.value = list.some((t) => t.L + t.alter === cur) ? cur : "C0";
     tIdx = sel.value;
   }
-  const parseT = (v) => ({ L: v[0], alter: Number(v.slice(1)) });
-  function explore(sound) {
+  const parseT = (v: string): Tonic => ({ L: v[0], alter: Number(v.slice(1)) });
+  function explore(sound: boolean) {
     const t = parseT($("tonic").value);
     const ps = scalePitches(tonicPitch(t), kind);
     const pat = SCALE_PATTERNS[kind];
@@ -100,7 +101,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const st = staff($("sstaff"), { clef: "treble", width: 560 });
     ps.forEach((p, i) => st.note(p, 120 + i * 52, { stem: false }));
     // keyboard
-    const map = {};
+    const map: Record<number, { cls?: string; label?: string }> = {};
     ps.forEach((p, i) => { map[midi(p)] = { cls: i === 0 || i === 7 ? "tonic" : "scale", label: nm(letterOf(p) + accText(p.alter)) }; });
     kb.mark(map);
     $("sname").textContent = `${nm(tonicName(t))} ${KIND_NAME[kind]}: ` + ps.map((p) => nm(letterOf(p) + accText(p.alter))).join(" – ");

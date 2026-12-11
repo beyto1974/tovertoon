@@ -4,7 +4,7 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
 
 ## Commands
 
-- `npm run build` — Astro build; must pass before every push (currently 18 pages).
+- `npm run build` — `astro check` (TypeScript) + Astro build; must pass before every push (currently 18 pages).
 - `npx astro dev` — dev server on http://localhost:4321. Manage a background server with `npx astro dev stop|status|logs`; use `--force` to replace a stale one.
 - Astro reference: https://docs.astro.build (routing, components, styling guides).
 
@@ -20,14 +20,17 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
 
 - `src/pages/*.astro` — one file per page; HTML template + inline `<script>` (module, bundled).
 - `src/layouts/Base.astro` — shell, theme toggle, CSP meta. **New pages must be registered here** (nav group) and in `src/pages/index.astro` (cards).
-- `src/lib/music.js` — notes/pitches, staff drawing (`staff()`, `pair()` helpers live in intervals.js), stats/feedback helpers, and the Web Audio synth (`audio()`, `playMidi()`, `stopSound()`). Synth must stay sample-free: CSP allows `self` only.
-- `src/lib/intervals.js` — interval table + `SONGS`: public-domain reference melodies as `[semitone offset, beats]` arrays. Do not add copyrighted songs.
-- `src/lib/chords.js` — the four triads and correct spelling (`triad()` returns null on double accidentals).
-- `src/lib/practice.js` — shared exercise scaffolding: `weakTracker()` (misses repeat more often) and `chipPicker()` (which intervals/chords are asked).
+- `src/lib/*.ts` — TypeScript. `astro check` runs in the build and catches missing imports/identifiers; keep it at 0 errors.
+- `src/lib/music.ts` — notes/pitches, staff drawing (`staff()`, `pair()` helpers live in intervals.ts), stats/feedback helpers, and the Web Audio synth (`audio()`, `playMidi()`, `stopSound()`). Synth must stay sample-free: CSP allows `self` only.
+- `src/lib/intervals.ts` — interval table + `SONGS`: public-domain reference melodies as `[semitone offset, beats]` arrays. Do not add copyrighted songs.
+- `src/lib/chords.ts` — the four triads and correct spelling (`triad()` returns null on double accidentals).
+- `src/lib/practice.ts` — shared exercise scaffolding: `weakTracker()` (misses repeat more often) and `chipPicker()` (which intervals/chords are asked).
 - localStorage keys are page-prefixed (`iv-` intervals, `ch-` chords, `theme`, `tt-names`).
 
 ## Gotchas
 
 - In Astro templates `{}` starts an expression — escape literal braces as `&#123;` `&#125;`.
-- `playMidi` must be imported per page; importing `music.js` helpers individually is the pattern.
+- `playMidi` must be imported per page; importing `music.ts` helpers individually is the pattern.
+- TypeScript: libs are fully typed; page scripts are checked with `noImplicitAny` but `strictNullChecks` is deliberately off (16 legacy page scripts). `$()` is typed `(id: string): any` on purpose — pages mix HTML and SVG calls on the same element. Imports are extensionless (`../lib/music`, no `.js`).
+- `<script is:inline>` blocks are plain JavaScript — no type annotations there.
 - Exercise pages: modes are `seg()` toggles + deep links via `location.hash` (`#balk`, `#gehoor`, …); keep that pattern for new exercise pages.

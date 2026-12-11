@@ -81,42 +81,42 @@ import "../styles/components.css";
 </style>
 
 <script>
-  import { $, nm, bindNames, keyNames, splitName, scalePitches, playSequence, staff, store, save, seg, rnd, makeStats, feedback, el } from "../lib/music.js";
+  import { $, nm, bindNames, keyNames, splitName, scalePitches, playSequence, staff, store, save, seg, rnd, makeStats, feedback, el } from "../lib/music";
 
   // Position i (0 = C at the top, clockwise). Outer ring: majors, inner ring: parallel minors.
-  const defaultSig = (p) => (p <= 6 ? p : p - 12); // positions 5 and 6 default to sharps, 7 to flats
+  const defaultSig = (p: number): number => (p <= 6 ? p : p - 12); // positions 5 and 6 default to sharps, 7 to flats
   let ring = "maj", pos = 0, alt = 0, mode = store("kc-mode", "explore", ["explore", "quiz"]);
-  const ambiguous = (p) => p === 5 || p === 6 || p === 7;
-  const sigOf = (p, a) => {
+  const ambiguous = (p: number) => p === 5 || p === 6 || p === 7;
+  const sigOf = (p: number, a: number) => {
     let s = defaultSig(p);
     if (a && ambiguous(p)) s = s > 0 ? s - 12 : s + 12;
     return s;
   };
-  const nameOf = (r, p, a = 0) => keyNames(sigOf(p, a))[r];
+  const nameOf = (r: string, p: number, a = 0) => keyNames(sigOf(p, a))[r];
   // A neighbour is written on the same side (sharps or flats) as the key it is compared with, when that spelling exists.
-  const spellings = (p) => [sigOf(p, 0), ...(ambiguous(p) ? [sigOf(p, 1)] : [])].filter((x) => Math.abs(x) <= 7);
-  const sigNear = (p, side) => { const c = spellings(p); return c.find((x) => Math.sign(x) === side) ?? c[0]; };
-  const nameNear = (r, p, side) => keyNames(sigNear(p, side))[r];
-  const label = (r, p) => {
+  const spellings = (p: number) => [sigOf(p, 0), ...(ambiguous(p) ? [sigOf(p, 1)] : [])].filter((x) => Math.abs(x) <= 7);
+  const sigNear = (p: number, side: number) => { const c = spellings(p); return c.find((x) => Math.sign(x) === side) ?? c[0]; };
+  const nameNear = (r: string, p: number, side: number) => keyNames(sigNear(p, side))[r];
+  const label = (r: string, p: number) => {
     const a = nm(nameOf(r, p));
     return ambiguous(p) ? a + " / " + nm(nameOf(r, p, 1)) : a;
   };
-  const kindWord = (r) => (r === "maj" ? "groot" : "klein");
-  const unit = (v) => (v === 0 ? "Geen voortekens" : Math.abs(v) + " " + (v > 0 ? (v === 1 ? "kruis" : "kruisen") : (v === -1 ? "mol" : "mollen")));
-  const mod = (n) => ((n % 12) + 12) % 12;
+  const kindWord = (r: string): string => (r === "maj" ? "groot" : "klein");
+  const unit = (v: number): string => (v === 0 ? "Geen voortekens" : Math.abs(v) + " " + (v > 0 ? (v === 1 ? "kruis" : "kruisen") : (v === -1 ? "mol" : "mollen")));
+  const mod = (n: number): number => ((n % 12) + 12) % 12;
 
   // ---- draw the circle ----
   const CX = 220, CY = 220;
-  function sector(r0, r1, a0, a1) {
-    const p = (r, a) => [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+  function sector(r0: number, r1: number, a0: number, a1: number) {
+    const p = (r: number, a: number) => [CX + r * Math.cos(a), CY + r * Math.sin(a)];
     const [x0, y0] = p(r1, a0), [x1, y1] = p(r1, a1), [x2, y2] = p(r0, a1), [x3, y3] = p(r0, a0);
     return `M${x0} ${y0} A${r1} ${r1} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r0} ${r0} 0 0 0 ${x3} ${y3} Z`;
   }
-  const wedges = { maj: [], min: [] };
+  const wedges: Record<string, any[]> = { maj: [], min: [] };
   function build() {
     const svg = $("circle");
     svg.innerHTML = "";
-    ["maj", "min"].forEach((r) => {
+    ["maj", "min"].forEach((r: string) => {
       const r0 = r === "maj" ? 140 : 88, r1 = r === "maj" ? 212 : 140;
       for (let i = 0; i < 12; i++) {
         const mid = (-90 + i * 30) * (Math.PI / 180);
@@ -125,7 +125,7 @@ import "../styles/components.css";
         const rm = (r0 + r1) / 2;
         const t = el("text", { x: CX + rm * Math.cos(mid), y: CY + rm * Math.sin(mid), style: `font-size:${ambiguous(i) ? (r === "maj" ? 13 : 11) : r === "maj" ? 22 : 17}px` });
         path.addEventListener("click", () => pick(r, i));
-        path.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(r, i); } });
+        path.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(r, i); } });
         svg.append(path, t);
         wedges[r][i] = { path, t };
       }
@@ -136,7 +136,7 @@ import "../styles/components.css";
     labels();
   }
   function labels() {
-    ["maj", "min"].forEach((r) => {
+    ["maj", "min"].forEach((r: string) => {
       for (let i = 0; i < 12; i++) {
         wedges[r][i].t.textContent = label(r, i);
         wedges[r][i].path.setAttribute("aria-label", `${label(r, i)} ${kindWord(r)}`);
@@ -144,7 +144,7 @@ import "../styles/components.css";
     });
   }
   function paint() {
-    ["maj", "min"].forEach((r) => wedges[r].forEach((w) => (w.path.setAttribute("class", "w"))));
+    ["maj", "min"].forEach((r: string) => wedges[r].forEach((w: any) => (w.path.setAttribute("class", "w"))));
     if (mode !== "explore") return;
     wedges[ring][pos].path.setAttribute("class", "w sel");
     wedges[ring][mod(pos + 1)].path.setAttribute("class", "w nb");
@@ -179,7 +179,7 @@ import "../styles/components.css";
 
   // ---- quiz ----
   const stats = makeStats($("qstats"), "kc-best");
-  let q = null;
+  let q: any = null;
   function makeQ() {
     const types = ["dom", "sub", "par"];
     let t, r, p;
@@ -190,7 +190,7 @@ import "../styles/components.css";
     } while (q && q.t === t && q.r === r && q.p === p);
     return { t, r, p, done: false };
   }
-  function answerKey(x) {
+  function answerKey(x: any): [string, number] {
     return x.t === "dom" ? [x.r, mod(x.p + 1)] : x.t === "sub" ? [x.r, mod(x.p - 1)] : [x.r === "maj" ? "min" : "maj", x.p];
   }
   function qText() {
@@ -200,7 +200,7 @@ import "../styles/components.css";
   /** After an answer the wedges do nothing until the next question, so they are marked disabled. */
   function lockWedges() {
     const off = mode === "quiz" && !!q && q.done;
-    ["maj", "min"].forEach((r) => wedges[r].forEach((w) => {
+    ["maj", "min"].forEach((r: string) => wedges[r].forEach((w: any) => {
       w.path.setAttribute("aria-disabled", String(off));
       w.path.setAttribute("tabindex", off ? "-1" : "0");
     }));
@@ -222,7 +222,7 @@ import "../styles/components.css";
     const why = q.t === "dom" ? "Dominant: een kwint omhoog, dus één stap met de klok mee." : q.t === "sub" ? "Subdominant: een kwint omlaag, dus één stap tegen de klok in." : "Parallel: zelfde voortekening, de andere ring op dezelfde plek.";
     feedback($("qfb"), ok, ok ? "Goed zo!" : `Het was ${ans}.`, why, () => { q = makeQ(); quizRender(); });
   }
-  function pick(r, i) {
+  function pick(r: string, i: number) {
     if (mode === "quiz") {
       if (q.done) return;
       q.done = true; q.pr = r; q.pp = i;
@@ -236,7 +236,7 @@ import "../styles/components.css";
     info();
   }
 
-  function setMode(m) {
+  function setMode(m: string) {
     mode = m;
     save("kc-mode", m);
     $("explore").hidden = m !== "explore";
