@@ -89,7 +89,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   // Pure-tuning ratios: the small whole numbers the ear hears as consonance (equal temperament rounds them off).
   const RATIOS = { p1: [1, 1], k2: [16, 15], g2: [9, 8], k3: [6, 5], g3: [5, 4], r4: [4, 3], o4: [45, 32], v5: [45, 32], r5: [3, 2], k6: [8, 5], g6: [5, 3], k7: [16, 9], g7: [15, 8], r8: [2, 1] };
-  /** Draws three lanes: the wave of the low note, of the high note, and both together. */
+  /** Draws three lanes: the wave of the low note, of the high note, and both together, over six periods of the low note. */
   function drawWaves(low, up, iv) {
     const svg = $("waves");
     if (!up) { svg.innerHTML = ""; $("wlabel").textContent = ""; return; }
@@ -97,26 +97,30 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const W = 700, laneH = 66, pad = 8, H = laneH * 3 + pad * 4;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = "";
-    const N = 480, T = 6 / f1; // the window shows six periods of the low note
     const laneY = (i) => pad + laneH * (i + 0.5);
     const amp = laneH * 0.38;
     // faint zero line per lane so the flat parts of the wave read clearly
     [0, 1, 2].forEach((i) => svg.append(el("line", { class: "wzero", x1: 0, x2: W, y1: laneY(i), y2: laneY(i) })));
-    const trace = (fn, cls, li) => {
+    const N = 420;
+    const trace = (yfn, cls, li) => {
       const pts = [];
-      for (let i = 0; i <= N; i++) pts.push(`${(i / N) * W},${(laneY(li) - fn(i / N * T) * amp).toFixed(2)}`);
+      for (let i = 0; i <= N; i++) {
+        const x = i / N;
+        pts.push(`${x * W},${laneY(li) - yfn(x) * amp}`);
+      }
       svg.append(el("polyline", { class: cls, points: pts.join(" ") }));
     };
-    const sin = (f) => (t) => Math.sin(2 * Math.PI * f * t);
-    trace(sin(f1), "wlow", 0);
-    trace(sin(f2), "whigh", 1);
-    trace((t) => (sin(f1)(t) + sin(f2)(t)) / 2, "wsum", 2);
+    const lo = (x) => Math.sin(2 * Math.PI * 6 * x);
+    const hi = (x) => Math.sin(2 * Math.PI * (6 * f2 / f1) * x);
+    trace(lo, "wlow", 0);
+    trace(hi, "whigh", 1);
+    trace((x) => (lo(x) + hi(x)) / 2, "wsum", 2);
     const lab = (txt, li) => svg.append(el("text", { x: 6, y: pad + laneH * li + 14, class: "wlab" }, txt));
     lab(`${pitchName(low)} · ${f1.toFixed(0)} Hz`, 0);
     lab(`${pitchName(up)} · ${f2.toFixed(0)} Hz`, 1);
     lab("samen", 2);
     const [a, b] = RATIOS[iv.id];
-    $("wlabel").textContent = `In ${T.toFixed(3)} s trilt de onderste noot ${a} keer en de bovenste ${b} keer${iv.semis ? ` — zuivere verhouding ${a} : ${b}` : ""}. Hoe kleiner die getallen, hoe zuiverder het samen klinkt.`;
+    $("wlabel").textContent = `In ${(6 / f1).toFixed(3)} s trilt de onderste noot ${a} keer en de bovenste ${b} keer${iv.semis ? ` — zuivere verhouding ${a} : ${b}` : ""}. Hoe kleiner die getallen, hoe zuiverder het samen klinkt.`;
   }
 
   const C4 = pitch("C", 4);

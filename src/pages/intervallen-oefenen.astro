@@ -70,6 +70,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 <script>
   import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, playMidi, stopSound, staff, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music.js";
   import { IV, BASIC, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
+  import { weakTracker, chipPicker } from "../lib/practice.js";
 
   // ---- exercise ----
   let omode = store("iv-omode", "staff", ["staff", "ear", "dictee"]);
@@ -82,27 +83,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   let q = null;
   // Intervals you missed come up more often: weight 1 + 3 per open miss; a right answer pays one miss back.
   let again = store("iv-focus", "on", ["on", "off"]) === "on";
-  let weak = {};
-  try { const w = JSON.parse(localStorage.getItem("iv-weak") || "{}"); if (w && typeof w === "object") weak = w; } catch (e) {}
-  function pickInterval() {
-    const ivs = pool();
-    if (!again) return ivs[rnd(ivs.length)];
-    const ws = ivs.map((iv) => 1 + 3 * (weak[iv.id] || 0));
-    let r = Math.random() * ws.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < ivs.length; i++) { r -= ws[i]; if (r < 0) return ivs[i]; }
-    return ivs[ivs.length - 1];
-  }
-  /** "Wis" does nothing while no misses are recorded, so it is disabled then. */
-  function syncWipe() {
-    const b = document.querySelector('#ofocus [data-v="reset"]');
-    if (b) (b as HTMLButtonElement).disabled = !Object.keys(weak).length;
-  }
-  function track(id, ok) {
-    const w = weak[id] || 0, n = ok ? Math.max(0, w - 1) : Math.min(5, w + 2);
-    if (n) weak[id] = n; else delete weak[id];
-    save("iv-weak", JSON.stringify(weak));
-    syncWipe();
-  }
+  const weak = weakTracker("iv-weak", '#ofocus [data-v="reset"]');
+  function pickInterval() { return weak.pick(pool(), null, again); }
   // By ear the overmatige kwart and verminderde kwint cannot be told apart, so they become one "tritonus".
   const label = (iv) => (omode !== "staff" && iv.id === "o4" ? "tritonus" : iv.name);
   // The interval chips decide what is asked; the difficulty buttons are presets that set the whole set.
@@ -223,7 +205,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     if (!q.placed || q.done) return;
     q.done = true;
     const ok = midi(q.placed) === midi(q.up);
-    track(q.iv.id, ok);
+    weak.track(q.iv.id, ok);
     stats.record(ok);
     $("ostaff").classList.remove("pick");
     $("dcheck").disabled = $("dup").disabled = $("ddown").disabled = true;
@@ -270,7 +252,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     if (q.done || omode === "dictee") return; // dictee is answered with the Controleer button
     q.done = true;
     q.picked = id;
-    track(q.iv.id, id === q.iv.id);
+    weak.track(q.iv.id, id === q.iv.id);
     stats.record(id === q.iv.id);
     result();
   }
@@ -286,22 +268,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     document.querySelectorAll("#olevel button").forEach((b) => b.setAttribute("aria-pressed", String(same(b.dataset.v))));
   }
   function drawChips() {
-    const host = $("ipick");
-    host.innerHTML = "";
-    IV.forEach((iv) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = iv.name;
-      b.setAttribute("aria-pressed", String(pick.has(iv.id)));
-      b.onclick = () => {
-        if (pick.has(iv.id)) { if (pick.size === 1) return; pick.delete(iv.id); } else pick.add(iv.id);
-        savePick();
-        drawChips();
-        q = make(); render(); hear();
-      };
-      host.append(b);
-    });
-    $("ipickn").textContent = `(${pick.size} van ${IV.length})`;
+    chipPicker($("ipick"), $("ipickn"), IV, pick, savePick, () => { q = make(); render(); hear(); });
     $("ipickhint").textContent = omode === "staff"
       ? "Tik een interval aan of uit. Er blijft er altijd minstens één aan."
       : "Op gehoor en in dictee zijn de reine prime en de verminderde kwint altijd uitgeschakeld (ze zijn daar niet te onderscheiden). Er blijft er altijd minstens één aan.";
@@ -311,13 +278,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const ofocus = $("ofocus");
   seg(ofocus, again ? "on" : "off", (v) => { again = v === "on"; save("iv-focus", v); });
   // "Wis" is an action, not a choice: it clears the misses and keeps the on/off pressed state.
-  ofocus.querySelector('[data-v="reset"]').onclick = () => {
-    weak = {};
-    syncWipe();
-    try { localStorage.removeItem("iv-weak"); } catch (e) {}
-  };
+  ofocus.querySelector('[data-v="reset"]').onclick = () => weak.clear();
   ofocus.querySelector('[data-v="reset"]').setAttribute("aria-pressed", "false");
-  syncWipe();
+  weak.syncWipe();
 
   bindNames($("names"), () => render());
   q = make(); render();
