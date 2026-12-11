@@ -26,6 +26,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <button type="button" data-v="on">Vaker</button><button type="button" data-v="off">Uit</button><button type="button" data-v="reset">Wis</button></div></div>
         <div class="grp"><span class="lab">Liedjes</span><div class="seg" id="osongbtn" role="group" aria-label="Voorbeeldliedjes tonen tijdens de oefening">
           <button type="button" data-v="on">Tonen</button><button type="button" data-v="off">Verbergen</button></div></div>
+        <div class="grp"><span class="lab">Klavier</span><div class="seg" id="okbbtn" role="group" aria-label="Klavier als hulpmiddel: afstanden horen en tellen">
+          <button type="button" data-v="on">Tonen</button><button type="button" data-v="off">Verbergen</button></div></div>
+        <div class="grp" id="okbmodebox" hidden><span class="lab">Klavier speelt</span><div class="seg" id="okbmode" role="group" aria-label="Klavierklik samen of na elkaar">
+          <button type="button" data-v="mel">Na elkaar</button><button type="button" data-v="har">Samen</button></div></div>
       </div>
       <details id="ipickbox">
         <summary>Intervallen kiezen <span class="muted" id="ipickn"></span></summary>
@@ -35,6 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </details>
       <h3 id="oq"></h3>
       <div class="staffwrap" id="osw"><svg id="ostaff" role="img" aria-label="Interval om te benoemen"></svg></div>
+      <div id="okbwrap" hidden><svg id="okbd" class="kbd" role="group" aria-label="Klavier: klik een toets om die bij de vraag-noot te horen"></svg></div>
       <button type="button" class="go sec" id="replay" hidden>▶ Nog eens horen</button>
       <button type="button" class="go sec" id="song" hidden></button>
       <p class="muted" id="dhint" hidden>De onderste noot staat er al en klinkt. Luister naar het interval en klik op de balk waar de bovenste noot hoort. Kies zo nodig een ♭ of ♯. Met ▲ en ▼ verplaats je de noot stap voor stap.</p>
@@ -68,7 +73,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 </style>
 
 <script>
-  import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, playMidi, stopSound, staff, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music.js";
+  import { $, LETTERS, nm, bindNames, pitch, octaveOf, midi, playPitch, playMidi, stopSound, staff, keyboard, CLEFS, STAFF_BOTTOM, GAP, store, save, seg, rnd, shuffle, makeStats, feedback, markOptions, pitchName } from "../lib/music.js";
   import { IV, BASIC, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
   import { weakTracker, chipPicker } from "../lib/practice.js";
 
@@ -79,6 +84,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const hm = { balk: "staff", gehoor: "ear", dictee: "dictee" }[location.hash.slice(1)];
   if (hm && hm !== omode) { omode = hm; save("iv-omode", omode); }
   let olevel = store("iv-olevel", "basic", ["basic", "all"]);
+  // Optional crutch: the keyboard shows the distance in keys. Off by default so the ear does the work.
+  let kbon = store("iv-kb", "off", ["on", "off"]);
   const stats = makeStats($("ostats"), "iv-best");
   let q = null;
   // Intervals you missed come up more often: weight 1 + 3 per open miss; a right answer pays one miss back.
@@ -166,6 +173,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       o.append(b);
     });
     $("ofb").innerHTML = "";
+    drawKb();
     if (q.done) result();
   }
   // ---- dictee: write the upper note on the staff ----
@@ -246,6 +254,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       if (wup) extras.push({ label: "▶ Jouw keuze", onClick: () => { stopSound(); playPitch(q.low, 0, 1.1); playPitch(wup, 0.7, 1.4); } });
     }
     feedback($("ofb"), ok, ok ? "Goed zo!" : `Het was een ${label(q.iv)}.`, explain(), next, extras);
+    drawKb(); // colour the correct key green and the key you picked red
     if (omode === "ear") { $("osw").hidden = false; pair($("ostaff"), q.low, q.up, ok ? {} : { highCls: "target" }); }
   }
   function answer(id) {
@@ -259,6 +268,32 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   function next() { q = make(); render(); hear(); }
   $("replay").onclick = hear;
   $("song").onclick = playSong;
+  // ---- keyboard crutch: a key plays melodically (like the exercise) or together, as chosen ----
+  let kbmode = store("iv-kbmode", "mel", ["mel", "har"]);
+  const kb = keyboard($("okbd"), (m) => {
+    if (!q) return;
+    stopSound();
+    if (kbmode === "har") { playPitch(q.low, 0, 1.6); playMidi(m, 0, 1.6); }
+    else { playPitch(q.low, 0, 1.1); playMidi(m, 0.7, 1.4); }
+  });
+  function drawKb() {
+    const wrap = $("okbwrap");
+    const show = kbon === "on" && omode !== "dictee" && q;
+    wrap.hidden = !show;
+    if (!show) return;
+    const map = { [midi(q.low)]: { cls: "tonic", label: "" } };
+    if (q.done) {
+      map[midi(q.up)] = { cls: "good", label: "" };
+      if (q.picked !== q.iv.id) {
+        const wup = upper(q.low, byId[q.picked]);
+        if (wup && midi(wup) !== midi(q.up)) map[midi(wup)] = { cls: "bad", label: "" };
+      }
+    }
+    kb.mark(map);
+  }
+  seg($("okbbtn"), kbon, (v) => { kbon = v; save("iv-kb", v); $("okbmodebox").hidden = v !== "on"; drawKb(); });
+  seg($("okbmode"), kbmode, (v) => { kbmode = v; save("iv-kbmode", v); });
+  $("okbmodebox").hidden = kbon !== "on";
   seg($("omode"), omode, (v) => { omode = v; save("iv-omode", v); drawChips(); q = make(); render(); hear(); });
   seg($("osongbtn"), songbtn, (v) => { songbtn = v; save("iv-songbtn", v); render(); });
   seg($("olevel"), olevel, (v) => { olevel = v; save("iv-olevel", v); pick = new Set(levelKeys(v)); savePick(); drawChips(); q = make(); render(); hear(); });
