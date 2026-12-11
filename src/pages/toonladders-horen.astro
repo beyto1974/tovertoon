@@ -139,7 +139,7 @@ import { SEMI, midi, pitch } from "../lib/pitch";
   let again = store("th-focus", "on", ["on", "off"]) === "on";
   let weak: Record<string, number> = {};
   try { const w = JSON.parse(localStorage.getItem("th-weak") || "{}"); if (w && typeof w === "object") weak = w; } catch (e) {}
-  let q: any = null, armed = false, busy = false, timers: number[] = [], last = "";
+  let q: any = null, armed = false, busy = false, timers: ReturnType<typeof setTimeout>[] = [], last = "";
   const reveal = $("reveal");
   const kb = keyboard($("kbd"), (m) => { stopAll(); idle(); playMidi(m, 0, 1.1); });
   const stats = makeStats($("stats"), "th-best");

@@ -5,6 +5,7 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
 ## Commands
 
 - `npm run build` — `astro check` (TypeScript) + Astro build; must pass before every push (currently 18 pages).
+- `npm test` — Vitest (`*.test.ts` next to the module they test, happy-dom). **TDD is the norm**: write the failing test first, then the code. Exercise pages and audio stay untested; keep tests for `src/lib` logic, checked against independent music-theory expectations rather than copied implementation values.
 - `npx astro dev` — dev server on http://localhost:4321. Manage a background server with `npx astro dev stop|status|logs`; use `--force` to replace a stale one.
 - Astro reference: https://docs.astro.build (routing, components, styling guides).
 

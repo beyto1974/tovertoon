@@ -247,7 +247,7 @@ document.querySelectorAll<HTMLElement>("[data-play]").forEach(b=>b.onclick=()=>{
 function cmp(id: string,sizes: number[],sig: string){const r=$(id);let n=0;sizes.forEach((sz: number,gi: number)=>{for(let j=0;j<sz;j++){const c=document.createElement("div");c.className="cell"+(j===0?" a3":"");c.style.flexGrow="1";c.textContent=j===0?String(gi+1):"";c.dataset.s=String(n*2);c.dataset.e=String(n*2+2);c.dataset.sig=sig;n++;if(j===sz-1&&gi<sizes.length-1)c.style.marginRight="12px";r.appendChild(c)}})}
 cmp("c34",[2,2,2],"3/4");cmp("c68",[3,3],"6/8");
 // ---- combinations inside one beat ----
-let cm="simple",cto: number[]=[];
+let cm="simple",cto: ReturnType<typeof setTimeout>[]=[];
 const SG: Record<number, string>={1:"zestiende",2:"achtste",3:"achtste met punt",4:"kwartnoot"}, SP: Record<number, string>={1:"zestienden",2:"achtsten",3:"achtsten met punt",4:"kwartnoten"};
 const CG: Record<number, string>={1:"achtste",2:"kwartnoot",3:"kwartnoot met punt"}, CP: Record<number, string>={1:"achtsten",2:"kwartnoten",3:"kwartnoten met punt"};
 function comps(total: number,parts: number[]): number[][]{if(total===0)return [[]];const out: number[][]=[];parts.forEach((p: number)=>{if(p<=total)comps(total-p,parts).forEach(r=>out.push([p,...r]))});return out}

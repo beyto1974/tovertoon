@@ -54,7 +54,7 @@ export function initDictee(): void {
   const press = (box: HTMLElement, v: string) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   // The length only applies to the quarter-note melody; other rhythms fill one bar.
   const syncLen = () => $("len").querySelectorAll("button").forEach((b: HTMLButtonElement) => (b.disabled = rhythm !== "quarters"));
-  let q: any = null, busy = false, timers: number[] = [], armed = false;
+  let q: any = null, busy = false, timers: ReturnType<typeof setTimeout>[] = [], armed = false;
   const stats = makeStats($("stats"), "dt-best");
 
   // Events: {on, dur, rest, tie (tied to the next note), p (pitch), fixed (given)}. Times in sixteenths.
