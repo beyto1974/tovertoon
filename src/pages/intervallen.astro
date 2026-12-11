@@ -46,6 +46,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </div>
       <div class="staffwrap"><svg id="pstaff" role="img" aria-label="Gekozen interval"></svg></div>
       <p id="pname" class="big" aria-live="polite"></p>
+      <div class="staffwrap"><svg id="waves" role="img" aria-label="Geluidsgolven van de twee noten"></svg></div>
+      <p class="muted" id="wlabel" aria-live="polite"></p>
     </section>
 
     <section class="box next" aria-label="Verder oefenen">
@@ -73,11 +75,49 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     #tbl td { font-size: 15px; }
   }
   ol.plain { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+  #waves { max-width: 560px; }
+  #waves .wlow { fill: none; stroke: var(--ink); stroke-width: 2; }
+  #waves .whigh { fill: none; stroke: var(--violet); stroke-width: 2; }
+  #waves .wsum { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+  #waves .wzero { stroke: var(--hover); stroke-width: 1; }
+  #waves .wlab { font: 600 12px var(--body); fill: var(--muted); }
 </style>
 
 <script>
-  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, store, save, seg, pitchName, midi, playMidi } from "../lib/music.js";
+  import { $, nm, bindNames, pitch, letterOf, accText, playPitch, stopSound, staff, store, save, seg, pitchName, midi, freq, el } from "../lib/music.js";
   import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals.js";
+
+  // Pure-tuning ratios: the small whole numbers the ear hears as consonance (equal temperament rounds them off).
+  const RATIOS = { p1: [1, 1], k2: [16, 15], g2: [9, 8], k3: [6, 5], g3: [5, 4], r4: [4, 3], o4: [45, 32], v5: [45, 32], r5: [3, 2], k6: [8, 5], g6: [5, 3], k7: [16, 9], g7: [15, 8], r8: [2, 1] };
+  /** Draws three lanes: the wave of the low note, of the high note, and both together. */
+  function drawWaves(low, up, iv) {
+    const svg = $("waves");
+    if (!up) { svg.innerHTML = ""; $("wlabel").textContent = ""; return; }
+    const f1 = freq(midi(low)), f2 = freq(midi(up));
+    const W = 700, laneH = 66, pad = 8, H = laneH * 3 + pad * 4;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = "";
+    const N = 480, T = 6 / f1; // the window shows six periods of the low note
+    const laneY = (i) => pad + laneH * (i + 0.5);
+    const amp = laneH * 0.38;
+    // faint zero line per lane so the flat parts of the wave read clearly
+    [0, 1, 2].forEach((i) => svg.append(el("line", { class: "wzero", x1: 0, x2: W, y1: laneY(i), y2: laneY(i) })));
+    const trace = (fn, cls, li) => {
+      const pts = [];
+      for (let i = 0; i <= N; i++) pts.push(`${(i / N) * W},${(laneY(li) - fn(i / N * T) * amp).toFixed(2)}`);
+      svg.append(el("polyline", { class: cls, points: pts.join(" ") }));
+    };
+    const sin = (f) => (t) => Math.sin(2 * Math.PI * f * t);
+    trace(sin(f1), "wlow", 0);
+    trace(sin(f2), "whigh", 1);
+    trace((t) => (sin(f1)(t) + sin(f2)(t)) / 2, "wsum", 2);
+    const lab = (txt, li) => svg.append(el("text", { x: 6, y: pad + laneH * li + 14, class: "wlab" }, txt));
+    lab(`${pitchName(low)} · ${f1.toFixed(0)} Hz`, 0);
+    lab(`${pitchName(up)} · ${f2.toFixed(0)} Hz`, 1);
+    lab("samen", 2);
+    const [a, b] = RATIOS[iv.id];
+    $("wlabel").textContent = `In ${T.toFixed(3)} s trilt de onderste noot ${a} keer en de bovenste ${b} keer${iv.semis ? ` — zuivere verhouding ${a} : ${b}` : ""}. Hoe kleiner die getallen, hoe zuiverder het samen klinkt.`;
+  }
 
   const C4 = pitch("C", 4);
   /** Plays the interval's reference song from Do4 (see Intervallen oefenen for the per-question version). */
@@ -144,10 +184,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     if (!up) {
       $("pname").textContent = "Dit interval heeft hier een dubbel kruis of dubbele mol nodig. Kies een andere onderste noot.";
       pair($("pstaff"), low, low);
+      drawWaves(low, null);
       return;
     }
     pair($("pstaff"), low, up);
     $("pname").textContent = `${pitchName(low)} – ${pitchName(up)}: ${iv.name}`;
+    drawWaves(low, up, iv);
     if (playSound) {
       stopSound();
       if (pmode === "har") { playPitch(low, 0, 1.6); playPitch(up, 0, 1.6); }
