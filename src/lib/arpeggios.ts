@@ -30,6 +30,7 @@ export function initArpeggios(): void {
   let scaleKind = store("ap-kind", "maj", Object.keys(SCALE_KINDS));
   let hand = store("ap-hand", "rh", ["rh", "lh", "both"]) as Hand | "both";
   let upDown = store("ap-dir", "updown", ["up", "updown"]) === "updown";
+  let oct = Number(store("ap-oct", "2", ["1", "2"]));
   let tempo = store("ap-tempo", "mid", Object.keys(TEMPI));
   let root: Tonic = { L: "C", alter: 0 };
   const [savedL, savedAlter] = store("ap-root", "C,0").split(",");
@@ -50,8 +51,8 @@ export function initArpeggios(): void {
   /** Chord tones or scale degrees, ascending, plus the numbers to show with each note.
    *  labelsRH is the only label list unless both hands are shown: then RH and LH get their own. */
   function build(): void {
-    if (mode === "arp") notes = arpeggioNotes(rootPitch(root), arpType);
-    else notes = scaleRun(rootPitch(root), scaleKind);
+    if (mode === "arp") notes = arpeggioNotes(rootPitch(root), arpType, oct);
+    else notes = scaleRun(rootPitch(root), scaleKind, oct);
     if (!notes.length) return;
     if (mode === "arp") {
       labelsRH = hand === "lh" ? fingering(notes.length, perOct(), "lh").map(String) : fingering(notes.length, perOct(), "rh").map(String);
@@ -213,6 +214,7 @@ export function initArpeggios(): void {
   seg($("mode"), mode, (v) => { mode = v; save("ap-mode", v); fillTypes(); });
   seg($("hand"), hand, (v) => { hand = v as Hand | "both"; save("ap-hand", v); build(); redraw(); });
   seg($("dir"), upDown ? "updown" : "up", (v) => { upDown = v === "updown"; save("ap-dir", v); build(); redraw(); });
+  seg($("oct"), String(oct), (v) => { oct = Number(v); save("ap-oct", v); build(); redraw(); });
   seg($("tempo"), tempo, (v) => { tempo = v; save("ap-tempo", v); });
   $("root").onchange = () => {
     const [L, alter] = ($("root") as HTMLSelectElement).value.split(",");

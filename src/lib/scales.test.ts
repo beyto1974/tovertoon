@@ -78,6 +78,14 @@ describe("scaleRun and degree labels", () => {
 });
 
 describe("scaleFingering", () => {
+  it("a one-octave run is eight notes with the plain row as fingering", async () => {
+    const { scaleRun, scaleFingering } = await import("./scales");
+    const { rootPitch } = await import("./arpeggio");
+    const run = scaleRun(rootPitch({ L: "C", alter: 0 }), "maj", 1);
+    expect(run.map((p) => midi(p))).toEqual([48, 50, 52, 53, 55, 57, 59, 60]);
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "rh", 8)).toEqual([1, 2, 3, 1, 2, 3, 4, 5]);
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "lh", 8)).toEqual([5, 4, 3, 2, 1, 3, 2, 1]);
+  });
   it("C major right hand over two octaves: 1231234 twice, top note on 5", async () => {
     const { scaleFingering } = await import("./scales");
     expect(scaleFingering("maj", { L: "C", alter: 0 }, "rh", 15)).toEqual(

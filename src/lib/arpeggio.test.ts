@@ -44,6 +44,22 @@ describe("arpeggio notes", () => {
   });
 });
 
+describe("one octave", () => {
+  it("C major one octave is four notes ending on C4", () => {
+    const notes = arpeggioNotes(rootPitch({ L: "C", alter: 0 }), "maj", 1);
+    expect(notes.map((p) => midi(p))).toEqual([48, 52, 55, 60]);
+  });
+  it("C dominant seventh one octave is five notes ending on C4", () => {
+    const notes = arpeggioNotes(rootPitch({ L: "C", alter: 0 }), "dom7", 1);
+    expect(notes.map((p) => midi(p))).toEqual([48, 52, 55, 58, 60]);
+  });
+  it("one-octave fingerings stay standard: RH triad 1-2-3-5, LH 5-3-2-1", () => {
+    expect(fingering(4, 3, "rh")).toEqual([1, 2, 3, 5]);
+    expect(fingering(4, 3, "lh")).toEqual([5, 3, 2, 1]);
+    expect(fingering(5, 4, "lh")).toEqual([5, 4, 3, 2, 1]);
+  });
+});
+
 describe("fingering", () => {
   it("right hand triad cycles 1-2-3 and ends on 5", () => {
     expect(fingering(7, 3, "rh")).toEqual([1, 2, 3, 1, 2, 3, 5]);
