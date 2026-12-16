@@ -28,14 +28,14 @@ export function initArpeggios(): void {
   let mode = store("ap-mode", "arp", ["arp", "scale"]);
   let arpType = store("ap-type", "maj", ARP_TYPES.map((t) => t.id));
   let scaleKind = store("ap-kind", "maj", Object.keys(SCALE_KINDS));
-  let hand = store("ap-hand", "rh", ["rh", "lh"]) as Hand;
+  let hand = store("ap-hand", "rh", ["rh", "lh", "both"]) as Hand | "both";
   let upDown = store("ap-dir", "updown", ["up", "updown"]) === "updown";
   let tempo = store("ap-tempo", "mid", Object.keys(TEMPI));
   let root: Tonic = { L: "C", alter: 0 };
   const [savedL, savedAlter] = store("ap-root", "C,0").split(",");
   if (savedL) root = { L: savedL, alter: Number(savedAlter) || 0 };
 
-  let notes: Pitch[] = [], seq: Pitch[] = [], seqLabels: string[] = [], els: SVGElement[] = [];
+  let notes: Pitch[] = [], seq: Pitch[] = [], labelsRH: string[] = [], labelsLH: string[] = [], els: SVGElement[] = [];
   let practicing = false, idx = 0, mistakes = 0, wrongKey: number | null = null;
   let timers: ReturnType<typeof setTimeout>[] = [];
   const stats = makeStats($("stats"), "ap-best");
@@ -47,43 +47,62 @@ export function initArpeggios(): void {
   const arpId = (): string => `${mode === "arp" ? "a" : "s"}-${root.L}${accText(root.alter) || "0"}-${typeId()}`;
   const rootName = (): string => nm(root.L + accText(root.alter));
 
-  /** Chord tones or scale degrees, ascending, plus the number to show with each note. */
+  /** Chord tones or scale degrees, ascending, plus the numbers to show with each note.
+   *  labelsRH is the only label list unless both hands are shown: then RH and LH get their own. */
   function build(): void {
     if (mode === "arp") notes = arpeggioNotes(rootPitch(root), arpType);
     else notes = scaleRun(rootPitch(root), scaleKind);
     if (!notes.length) return;
-    seqLabels = mode === "arp" ? fingering(notes.length, perOct(), hand).map(String) : notes.map((_, i) => degreeLabel(i));
+    if (mode === "arp") {
+      labelsRH = hand === "lh" ? fingering(notes.length, perOct(), "lh").map(String) : fingering(notes.length, perOct(), "rh").map(String);
+      labelsLH = hand === "both" ? fingering(notes.length, perOct(), "lh").map(String) : [];
+    } else {
+      labelsRH = notes.map((_, i) => degreeLabel(i));
+      labelsLH = [];
+    }
     seq = upDown ? notes.concat(notes.slice(0, -1).reverse()) : notes;
-    if (upDown) seqLabels = seqLabels.concat(seqLabels.slice(0, -1).reverse());
-    $("kbd").dataset.labels = JSON.stringify(seqLabels);
+    const mirror = (a: string[]): string[] => (upDown && a.length ? a.concat(a.slice(0, -1).reverse()) : a);
+    labelsRH = mirror(labelsRH);
+    labelsLH = mirror(labelsLH);
+    $("kbd").dataset.labels = JSON.stringify({ rh: labelsRH, lh: labelsLH });
   }
 
   function drawStaff(hl: number | null): void {
     const st = staff($("sstaff"), { width: STAFF_W, pad: 40 });
     els = [];
     const x0 = st.x + 10, span = STAFF_W - 30 - x0;
+    const both = mode === "arp" && hand === "both";
     seq.forEach((p, i) => {
       const cls = hl === i ? "hl" : practicing && i < idx ? "dim" : practicing && i === idx ? "next" : "";
-      const g = st.note(p, x0 + (i * span) / Math.max(1, seq.length - 1), { cls });
-      // the number next to the head: a finger for arpeggios, a degree for scales
-      g.append(el("text", { x: (i * span) / Math.max(1, seq.length - 1) + x0 + 15, y: st.y(p.d) + 5, class: "fing" }, seqLabels[i]));
+      const x = x0 + (i * span) / Math.max(1, seq.length - 1);
+      const y = st.y(p.d);
+      const g = st.note(p, x, { cls });
+      // the number next to the head: a finger for arpeggios, a degree for scales.
+      // With both hands the right hand sits above the head and the left hand below it.
+      if (both) {
+        if (labelsRH[i]) g.append(el("text", { x: x + 15, y: y - 12, class: "fing rh" }, labelsRH[i]));
+        if (labelsLH[i]) g.append(el("text", { x: x + 15, y: y + 20, class: "fing lh" }, labelsLH[i]));
+      } else if (labelsRH[i]) {
+        g.append(el("text", { x: x + 15, y: y + 5, class: "fing" }, labelsRH[i]));
+      }
       els.push(g);
     });
   }
 
-  function kbdMarks(): Record<number, { cls?: string; label?: string }> {
-    const labels = JSON.parse($("kbd").dataset.labels || "[]") as string[];
-    const map: Record<number, { cls?: string; label?: string }> = {};
+  function kbdMarks(): Record<number, { cls?: string; label?: string; label2?: string }> {
+    const stored = JSON.parse($("kbd").dataset.labels || "{}") as { rh?: string[]; lh?: string[] };
+    const rh = stored.rh || [], lh = stored.lh || [];
+    const map: Record<number, { cls?: string; label?: string; label2?: string }> = {};
     notes.forEach((p, i) => {
-      if (!map[midi(p)]) map[midi(p)] = { cls: i === 0 ? "tonic" : "scale", label: labels[i] };
+      if (!map[midi(p)]) map[midi(p)] = { cls: i === 0 ? "tonic" : "scale", label: rh[i], label2: lh[i] };
     });
     if (practicing) {
       // while practising the colours only tell you where you are
       seq.forEach((p, i) => {
         const m = midi(p);
         if (i < idx) map[m] = { cls: "good" };
-        else if (i === idx) map[m] = { cls: "tonic", label: map[m]?.label };
-        else if (map[m]) map[m] = { label: map[m].label };
+        else if (i === idx) map[m] = { cls: "tonic", label: map[m]?.label, label2: map[m]?.label2 };
+        else if (map[m]) map[m] = { label: map[m].label, label2: map[m].label2 };
       });
       if (wrongKey != null) map[wrongKey] = { cls: "bad" };
     }
@@ -188,7 +207,7 @@ export function initArpeggios(): void {
   }
 
   seg($("mode"), mode, (v) => { mode = v; save("ap-mode", v); fillTypes(); });
-  seg($("hand"), hand, (v) => { hand = v as Hand; save("ap-hand", v); build(); redraw(); });
+  seg($("hand"), hand, (v) => { hand = v as Hand | "both"; save("ap-hand", v); build(); redraw(); });
   seg($("dir"), upDown ? "updown" : "up", (v) => { upDown = v === "updown"; save("ap-dir", v); build(); redraw(); });
   seg($("tempo"), tempo, (v) => { tempo = v; save("ap-tempo", v); });
   $("root").onchange = () => {

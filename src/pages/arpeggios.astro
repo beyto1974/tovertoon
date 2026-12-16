@@ -22,7 +22,7 @@ import "../styles/components.css";
       </div></div>
     <div class="grp"><span class="lab">Hand</span>
       <div class="seg" id="hand" role="group" aria-label="Hand">
-        <button type="button" data-v="rh">Rechts</button><button type="button" data-v="lh">Links</button>
+        <button type="button" data-v="rh">Rechts</button><button type="button" data-v="lh">Links</button><button type="button" data-v="both">Beide</button>
       </div></div>
     <div class="grp"><span class="lab">Richting</span>
       <div class="seg" id="dir" role="group" aria-label="Richting">
@@ -70,7 +70,11 @@ import "../styles/components.css";
 
 <style is:global>
   .fing { font: 800 11px var(--display); fill: var(--violet); }
+  .fing.lh { fill: var(--flat); }
   .dim .fing { fill: var(--muted); }
+  #kbd .kl.rh { fill: var(--violet); }
+  #kbd .kl.lh { fill: var(--flat); }
+  #kbd .kl.onblack { fill: #fff; }
   .good .fing { fill: var(--good); }
   .bad .fing { fill: var(--bad); }
   .hl .head { fill: var(--violet); }
