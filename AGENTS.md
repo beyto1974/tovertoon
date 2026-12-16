@@ -4,7 +4,7 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
 
 ## Commands
 
-- `npm run build` — `astro check` (TypeScript) + Astro build; must pass before every push (currently 18 pages).
+- `npm run build` — `astro check` (TypeScript) + Astro build; must pass before every push (currently 19 pages).
 - `npm test` — Vitest (`*.test.ts` next to the module they test, happy-dom). **TDD is the norm**: write the failing test first, then the code. Exercise pages and audio stay untested; keep tests for `src/lib` logic, checked against independent music-theory expectations rather than copied implementation values.
 - `npx astro dev` — dev server on http://localhost:4321. Manage a background server with `npx astro dev stop|status|logs`; use `--force` to replace a stale one.
 - Astro reference: https://docs.astro.build (routing, components, styling guides).
@@ -28,13 +28,15 @@ Music-theory practice site (Dutch UI): intervals, chords, scales, rhythm. Astro 
   - `pitch.ts` — the `Pitch` type and conversions: `pitch`, `letterOf`, `octaveOf`, `midi`, `accText`, `pitchName`, `freq`.
   - `audio.ts` — the Web Audio synth: `audio`, `playMidi`, `playPitch`, `playSequence`, `stopSound`. Synth must stay sample-free: CSP allows `self` only.
   - `staff.ts` — SVG staff drawing: `el`, `staff()`, `CLEFS`, `GAP`, `STAFF_BOTTOM`, `yOf`, `accGlyph`.
-  - `keyboard.ts` — the two-octave SVG piano (`keyboard()`).
+  - `keyboard.ts` — the SVG piano (`keyboard()`, C4..C6 by default, range configurable).
   - `scales.ts` — key names and scale patterns/spellings: `keyNames`, `SCALE_PATTERNS`, `scalePitches`, tonic helpers.
   - `practice.ts` — exercise scaffolding: `weakTracker()`, `chipPicker()`, `makeStats()`, `feedback()`, `markOptions()`, `seg()`.
   - `intervals.ts` — interval table + `SONGS`: public-domain reference melodies as `[semitone offset, beats]` arrays. Do not add copyrighted songs.
   - `chords.ts` — the four triads and correct spelling (`triad()` returns null on double accidentals).
   - `rhythm.ts` — one-line rhythm notation, bar generation and rhythm playback.
-  - `<page>.ts` — page scripts extracted from oversized pages (`dictee.ts`).
+  - `<page>.ts` — page scripts extracted from oversized pages (`dictee.ts`, `arpeggios.ts`).
+  - `arpeggio.ts` — arpeggio notes and fingerings for the Arpeggio's page (tested).
+  - `midi.ts` — Web MIDI input, so a real keyboard can play along.
 - localStorage keys are page-prefixed (`iv-` intervals, `ch-` chords, `dt-` dictee, `theme`, `tt-names`).
 
 ## Gotchas

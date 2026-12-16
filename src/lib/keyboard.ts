@@ -4,11 +4,12 @@ import { el } from "./staff";
 
 const BLACK_PC = [1, 3, 6, 8, 10];
 /**
- * Draws a two-octave keyboard into `svg`. Returns {mark(map), keys}:
+ * Draws a piano keyboard into `svg`, from C4 to C6 by default (opts.low/high are MIDI numbers,
+ * C3 = 48). Returns {mark(map), keys}:
  * map is {midi: {cls, label}}; cls is one of "scale", "tonic", "good", "bad".
  */
-export function keyboard(svg: SVGSVGElement, onKey?: (m: number) => void): { keys: Record<number, { r: SVGElement; t: SVGElement; black: boolean }>; mark(map: Record<number, { cls?: string; label?: string } | undefined>): void; } {
-  const LOW = 60, HIGH = 84;
+export function keyboard(svg: SVGSVGElement, onKey?: (m: number) => void, opts: { low?: number; high?: number } = {}): { keys: Record<number, { r: SVGElement; t: SVGElement; black: boolean }>; mark(map: Record<number, { cls?: string; label?: string } | undefined>): void; } {
+  const LOW = opts.low ?? 60, HIGH = opts.high ?? 84;
   const W = 700, H = 170;
   svg.setAttribute("viewBox", `0 0 ${W} ${H + 24}`);
   svg.innerHTML = "";

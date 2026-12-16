@@ -13,6 +13,35 @@ Released under the MIT license.
 | `/` | Homepage with an index of all lessons, grouped by theme. |
 | `/notenbalk` | Reading the staff: treble and bass clef, lines and spaces, ledger lines. Click-to-hear explorer and a note-naming exercise. |
 | `/intervallen` | Intervals: table of every interval in an octave, a playground with melodic and harmonic playback, exercises on the staff and by ear. |
+| `/akkoorden` | Chords: the four triads built from two thirds, with correct spelling and playback. |
+| `/akkoorden-oefenen` | Chord exercises: name the chord on the staff or by ear. Missed chords come back more often. |
+| `/dictee` | Melodic dictation: write a short melody on the staff, with rhythm modes including ties and rests. |
+| `/voortekening` | Key signatures: a slider from 7 flats to 7 sharps with a live treble staff, the two rules for finding the key, relative minors, and a table of all 15 signatures. |
+| `/kwintencirkel` | Interactive circle of fifths: signature, parallel, dominant and subdominant, enharmonic spellings, scale playback and a clicking quiz. |
+| `/toonladders-bouwen` | Building scales: the whole/half step patterns for major and the three minor scales, a keyboard explorer, and a build-it-yourself exercise. |
+| `/toonladders-spelen` | Playing scales: build the scale yourself by clicking the keys from low to high. |
+| `/toonladders-oefenen` | Exercises: key signature to scale name, scale name to number of accidentals, and parallel major/minor. Every answer explains the rule. |
+| `/toonladders-horen` | Listening exercises: hear a scale and pick major, natural, harmonic or melodic minor. |
+| `/arpeggios` | Arpeggios: broken chords with fingering, played on the on-screen keyboard or a real MIDI keyboard. |
+| `/maatsoorten` | Time signatures with a metronome, accents and subdivisions, the ways to fill a bar and a beat, and a 3/4 versus 6/8 comparison. |
+| `/ritme` | Rhythm reading: note and rest values, the dot and the tie, and a listen-and-pick exercise with one-line notation. |
+| `/ritme-herkennen` | Rhythm recognition: hear one bar and pick the notation that matches. |
+| `/ritme-volgorde` | Rhythm ordering: four one-bar rhythms, hear the music and put them in the right order. |
+| `/ritme-dictee` | Rhythm dictation: write down the rhythm of one bar, with notes, rests and ties. |
+
+**Live site: https://beyto1974.github.io/tovertoon/**
+
+Interactive music theory lessons in Dutch, for people learning to read music. Short pages with sound, notation and exercises, no sign-up and no tracking.
+
+Released under the MIT license.
+
+## Pages
+
+| Route | What it is |
+| --- | --- |
+| `/` | Homepage with an index of all lessons, grouped by theme. |
+| `/notenbalk` | Reading the staff: treble and bass clef, lines and spaces, ledger lines. Click-to-hear explorer and a note-naming exercise. |
+| `/intervallen` | Intervals: table of every interval in an octave, a playground with melodic and harmonic playback, exercises on the staff and by ear. |
 | `/voortekening` | Key signatures: a slider from 7 flats to 7 sharps with a live treble staff, the two rules for finding the key, relative minors, and a table of all 15 signatures. |
 | `/kwintencirkel` | Interactive circle of fifths: signature, parallel, dominant and subdominant, enharmonic spellings, scale playback and a clicking quiz. |
 | `/toonladders-bouwen` | Building scales: the whole/half step patterns for major and the three minor scales, a keyboard explorer, and a build-it-yourself exercise. |
