@@ -12,7 +12,7 @@ import { el, staff } from "./staff";
 import { feedback, makeStats, seg, weakTracker } from "./practice";
 import { ARP_TYPES, arpeggioNotes, arpRoots, fingering, rootPitch } from "./arpeggio";
 import type { Hand } from "./arpeggio";
-import { degreeLabel, scaleRoots, scaleRun } from "./scales";
+import { degreeLabel, scaleFingering, scaleRoots, scaleRun } from "./scales";
 import { tonicName } from "./scales";
 import type { Tonic } from "./scales";
 import { connectMidi, midiSupported } from "./midi";
@@ -57,8 +57,12 @@ export function initArpeggios(): void {
       labelsRH = hand === "lh" ? fingering(notes.length, perOct(), "lh").map(String) : fingering(notes.length, perOct(), "rh").map(String);
       labelsLH = hand === "both" ? fingering(notes.length, perOct(), "lh").map(String) : [];
     } else {
-      labelsRH = notes.map((_, i) => degreeLabel(i));
-      labelsLH = [];
+      labelsRH = hand === "lh"
+        ? scaleFingering(scaleKind, root, "lh", notes.length).map(String)
+        : scaleFingering(scaleKind, root, "rh", notes.length).map(String);
+      labelsLH = hand === "both" ? scaleFingering(scaleKind, root, "lh", notes.length).map(String) : [];
+      // without a standard row for the key, fall back to the scale degree numbers
+      if (!labelsRH.length) labelsRH = notes.map((_, i) => degreeLabel(i));
     }
     seq = upDown ? notes.concat(notes.slice(0, -1).reverse()) : notes;
     const mirror = (a: string[]): string[] => (upDown && a.length ? a.concat(a.slice(0, -1).reverse()) : a);
@@ -71,7 +75,7 @@ export function initArpeggios(): void {
     const st = staff($("sstaff"), { width: STAFF_W, pad: 40 });
     els = [];
     const x0 = st.x + 10, span = STAFF_W - 30 - x0;
-    const both = mode === "arp" && hand === "both";
+    const both = hand === "both";
     seq.forEach((p, i) => {
       const cls = hl === i ? "hl" : practicing && i < idx ? "dim" : practicing && i === idx ? "next" : "";
       const x = x0 + (i * span) / Math.max(1, seq.length - 1);
@@ -116,7 +120,7 @@ export function initArpeggios(): void {
     if (practicing) {
       $("progress").textContent = `Noot ${Math.min(idx + 1, seq.length)} van ${seq.length}. ${mistakes ? `${mistakes} ${mistakes === 1 ? "fout" : "fouten"}.` : "Foutloos tot nu toe."}`;
     } else {
-      $("progress").textContent = `${rootName()} ${typeName()}: ${seq.length} noten${upDown ? " omhoog en omlaag" : " omhoog"}. ${mode === "arp" ? "De nummers zijn de vingers." : "De nummers zijn de trappen van de toonladder."}`;
+      $("progress").textContent = `${rootName()} ${typeName()}: ${seq.length} noten${upDown ? " omhoog en omlaag" : " omhoog"}. De nummers zijn de vingers.`;
     }
     $("practice").textContent = practicing ? "■ Stop" : "▶ Oefenen";
     $("listen").disabled = practicing;

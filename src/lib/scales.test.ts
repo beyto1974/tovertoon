@@ -76,3 +76,48 @@ describe("scaleRun and degree labels", () => {
     }
   });
 });
+
+describe("scaleFingering", () => {
+  it("C major right hand over two octaves: 1231234 twice, top note on 5", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "rh", 15)).toEqual(
+      [1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 5]);
+  });
+  it("C major left hand over two octaves: 5, then 4321321 twice", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "lh", 15)).toEqual(
+      [5, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3, 2, 1]);
+  });
+  it("B♭ major starts on 4 (right) and 3 (left), thumb on the white keys C and F", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("maj", { L: "B", alter: -1 }, "rh", 15)).toEqual(
+      [4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]);
+    expect(scaleFingering("maj", { L: "B", alter: -1 }, "lh", 15)).toEqual(
+      [3, 2, 1, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3]);
+  });
+  it("E♭ major right hand starts on 3", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("maj", { L: "E", alter: -1 }, "rh", 8)).toEqual(
+      [3, 1, 2, 3, 4, 1, 2, 3]);
+  });
+  it("minor keys have their own rows (E♭ minor left hand differs from E♭ major)", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("nat", { L: "E", alter: -1 }, "lh", 8)).toEqual(
+      [2, 1, 4, 3, 2, 1, 3, 2]);
+  });
+  it("every offered root of every kind has a standard fingering that never starts on a black key with the thumb", async () => {
+    const { scaleFingering, scaleRoots } = await import("./scales");
+    const BLACK_PC = [1, 3, 6, 8, 10];
+    const { rootPitch } = await import("./arpeggio");
+    for (const kind of ["maj", "nat", "har", "mel"]) {
+      for (const t of scaleRoots(kind)) {
+        for (const hand of ["rh", "lh"] as const) {
+          const f = scaleFingering(kind, t, hand, 15);
+          expect(f, `${kind} ${t.L}${t.alter} ${hand}`).toHaveLength(15);
+          expect(f.every((n) => n >= 1 && n <= 5), `${kind} ${t.L}${t.alter} ${hand}`).toBe(true);
+          if (BLACK_PC.includes(midi(rootPitch(t)) % 12)) expect(f[0], `${kind} ${t.L}${t.alter} ${hand}`).not.toBe(1);
+        }
+      }
+    }
+  });
+});
