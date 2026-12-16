@@ -45,3 +45,34 @@ describe("scales", () => {
     }
   });
 });
+
+describe("scaleRun and degree labels", () => {
+  it("C major over two octaves is 15 natural notes from C3 to C5", async () => {
+    const { scaleRun, degreeLabel } = await import("./scales");
+    const { rootPitch } = await import("./arpeggio");
+    const run = scaleRun(rootPitch({ L: "C", alter: 0 }), "maj");
+    expect(run.map((p) => midi(p))).toEqual([48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]);
+    expect(run.map((p) => p.alter)).toEqual(Array(15).fill(0));
+    expect(run.map((_, i) => degreeLabel(i))).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "2", "3", "4", "5", "6", "7", "8"]);
+  });
+  it("B♭ harmonic minor keeps G♭ as sixth and the raised seventh through both octaves", async () => {
+    const { scaleRun } = await import("./scales");
+    const { rootPitch } = await import("./arpeggio");
+    const run = scaleRun(rootPitch({ L: "B", alter: -1 }), "har");
+    expect(run.map((p) => midi(p))).toEqual([58, 60, 61, 63, 65, 66, 69, 70, 72, 73, 75, 77, 78, 81, 82]);
+    expect(run.map((p) => p.alter)).toEqual([-1, 0, -1, -1, 0, -1, 0, -1, 0, -1, -1, 0, -1, 0, -1]);
+  });
+  it("only offers roots whose two-octave scale spells and fits the keyboard", async () => {
+    const { scaleRoots, scaleRun } = await import("./scales");
+    const { rootPitch } = await import("./arpeggio");
+    for (const kind of ["maj", "nat", "har", "mel"]) {
+      // D♯ major, harmonic and melodic minor need double accidentals; D♯ natural minor does not.
+      expect(scaleRoots(kind).some((t) => t.L === "D" && t.alter === 1)).toBe(kind === "nat");
+      for (const t of scaleRoots(kind)) {
+        const run = scaleRun(rootPitch(t), kind);
+        expect(midi(run[0])).toBeGreaterThanOrEqual(48);
+        expect(midi(run[run.length - 1])).toBeLessThanOrEqual(84);
+      }
+    }
+  });
+});

@@ -2,16 +2,20 @@
 import Base from "../layouts/Base.astro";
 import "../styles/components.css";
 ---
-<Base title="Arpeggio's oefenen" description="Speel arpeggio's van akkoorden op het klavier of met je eigen MIDI-toetsenbord: gebroken akkoorden met vingerzetting, van elke grondtoon." wrap="820px">
+<Base title="Arpeggio's en toonladders" description="Speel arpeggio's en toonladders op het klavier of met je eigen MIDI-toetsenbord: met vingerzetting of traponummers bij elke noot, van elke grondtoon." wrap="820px">
 <main>
   <header>
-    <h1>Arpeggio's oefenen</h1>
-    <p class="muted">Een arpeggio is een akkoord waarvan je de noten achter elkaar speelt, van laag naar hoog en terug. Kies een akkoord, kijk naar de vingernummers en speel mee — met de muis of met je eigen MIDI-toetsenbord.</p>
+    <h1>Arpeggio's en toonladders</h1>
+    <p class="muted">Een arpeggio is een akkoord waarvan je de noten achter elkaar speelt; een toonladder zet alle tonen van een toonsoort op een rij. Kies wat je wilt spelen, kijk naar de nummers bij de noten (vingers bij arpeggio's, trappen bij toonladders) en speel mee — met de muis of met je eigen MIDI-toetsenbord.</p>
   </header>
 
   <details class="cfgbox" id="cfg" open>
   <summary class="cfg">Instellingen</summary>
   <section class="box bar" aria-label="Instellingen">
+    <div class="grp"><span class="lab">Soort</span>
+      <div class="seg" id="mode" role="group" aria-label="Soort oefening">
+        <button type="button" data-v="arp">Arpeggio</button><button type="button" data-v="scale">Toonladder</button>
+      </div></div>
     <div class="grp"><span class="lab">Noten</span>
       <div class="seg" id="names" role="group" aria-label="Notennamen">
         <button type="button" data-n="do">Do Re Mi</button><button type="button" data-n="abc">ABC</button>
@@ -34,7 +38,7 @@ import "../styles/components.css";
   <section class="box" aria-label="Verken">
     <div class="bar">
       <div class="grp"><span class="lab">Grondtoon</span><select id="root" aria-label="Grondtoon"></select></div>
-      <div class="grp"><span class="lab">Akkoord</span>
+      <div class="grp"><span class="lab" id="typelab">Akkoord</span>
         <div class="seg" id="type" role="group" aria-label="Soort akkoord">
           <button type="button" data-v="maj">Groot</button><button type="button" data-v="min">Klein</button><button type="button" data-v="dim">Verminderd</button><button type="button" data-v="aug">Overmatig</button><button type="button" data-v="dom7">Zevende</button>
         </div></div>
@@ -65,6 +69,10 @@ import "../styles/components.css";
 </Base>
 
 <style is:global>
+  .fing { font: 800 11px var(--display); fill: var(--violet); }
+  .dim .fing { fill: var(--muted); }
+  .good .fing { fill: var(--good); }
+  .bad .fing { fill: var(--bad); }
   .hl .head { fill: var(--violet); }
   .next .head { fill: var(--violet); }
   .next .head.hollow { fill: var(--card); stroke: var(--violet); }

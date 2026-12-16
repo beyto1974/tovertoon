@@ -47,3 +47,25 @@ export const tonicsFor = (kind: string): Tonic[] => TONICS.filter((t) => valid(t
 
 export const spell = (p: Pitch): string => nm(letterOf(p) + accText(p.alter));
 export const patternText = (k: string): string => SCALE_PATTERNS[k].slice(1).map((v, i) => stepLabel(v - SCALE_PATTERNS[k][i])).join(" ");
+
+// ---- two-octave scale runs for the practice page ----
+/** Two octaves of a scale from `root`: the spelled octave plus its continuation. */
+export function scaleRun(root: Pitch, kind: string, octaves = 2): Pitch[] {
+  const first = scalePitches(root, kind);
+  const rest: Pitch[] = [];
+  for (let o = 1; o < octaves; o++) {
+    rest.push(...first.slice(1, 7).map((p) => ({ d: p.d + 7 * o, alter: p.alter })));
+    rest.push({ d: root.d + 7 * (o + 1), alter: root.alter });
+  }
+  return first.concat(rest);
+}
+/** Scale degree of the note at position i in a run: 1..7, with 8 on every octave top. */
+export const degreeLabel = (i: number): string => (i === 0 ? "1" : i % 7 === 0 ? "8" : String((i % 7) + 1));
+/** Roots offered for scales: every tonic whose two-octave run spells and fits C3..C6. */
+export function scaleRoots(kind: string): Tonic[] {
+  return TONICS.filter((t) => {
+    const root: Pitch = { d: 21 + LETTERS.indexOf(t.L), alter: t.alter };
+    const m = midi(root);
+    return m >= 48 && m <= 60 && scalePitches(root, kind).every((p) => Math.abs(p.alter) <= 1);
+  });
+}

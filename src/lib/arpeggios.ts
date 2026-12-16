@@ -1,17 +1,18 @@
-// Arpeggio's oefenen: explore and play along with arpeggios on the /arpeggios page.
+// Arpeggio's en toonladders oefenen: explore and play along on the /arpeggios page.
 // Every DOM id it uses lives in src/pages/arpeggios.astro. A real MIDI keyboard can play
 // along (src/lib/midi.ts); the on-screen keyboard works without one.
 
 import { $, save, store } from "./dom";
 import { bindNames, nm } from "./names";
-import { accText, letterOf, midi } from "./pitch";
+import { accText, midi } from "./pitch";
 import type { Pitch } from "./pitch";
 import { playMidi, playSequence, stopSound } from "./audio";
 import { keyboard } from "./keyboard";
-import { staff } from "./staff";
+import { el, staff } from "./staff";
 import { feedback, makeStats, seg, weakTracker } from "./practice";
 import { ARP_TYPES, arpeggioNotes, arpRoots, fingering, rootPitch } from "./arpeggio";
 import type { Hand } from "./arpeggio";
+import { degreeLabel, scaleRoots, scaleRun } from "./scales";
 import { tonicName } from "./scales";
 import type { Tonic } from "./scales";
 import { connectMidi, midiSupported } from "./midi";
@@ -19,11 +20,14 @@ import { connectMidi, midiSupported } from "./midi";
 const LOW = 48, HIGH = 84; // the keyboard drawing spans C3..C6
 const STAFF_W = 640;
 
+const SCALE_KINDS: Record<string, string> = { maj: "Groot", nat: "Nat. klein", har: "Harm. klein", mel: "Mel. klein" };
+
 export function initArpeggios(): void {
-  const TYPE_IDS = ARP_TYPES.map((t) => t.id);
   const TEMPI: Record<string, number> = { slow: 0.6, mid: 0.42, fast: 0.28 };
 
-  let typeId = store("ap-type", "maj", TYPE_IDS);
+  let mode = store("ap-mode", "arp", ["arp", "scale"]);
+  let arpType = store("ap-type", "maj", ARP_TYPES.map((t) => t.id));
+  let scaleKind = store("ap-kind", "maj", Object.keys(SCALE_KINDS));
   let hand = store("ap-hand", "rh", ["rh", "lh"]) as Hand;
   let upDown = store("ap-dir", "updown", ["up", "updown"]) === "updown";
   let tempo = store("ap-tempo", "mid", Object.keys(TEMPI));
@@ -31,23 +35,27 @@ export function initArpeggios(): void {
   const [savedL, savedAlter] = store("ap-root", "C,0").split(",");
   if (savedL) root = { L: savedL, alter: Number(savedAlter) || 0 };
 
-  let notes: Pitch[] = [], seq: Pitch[] = [], els: SVGElement[] = [];
+  let notes: Pitch[] = [], seq: Pitch[] = [], seqLabels: string[] = [], els: SVGElement[] = [];
   let practicing = false, idx = 0, mistakes = 0, wrongKey: number | null = null;
   let timers: ReturnType<typeof setTimeout>[] = [];
   const stats = makeStats($("stats"), "ap-best");
   const weak = weakTracker("ap-weak", "#wipe");
 
-  const perOct = (): number => ARP_TYPES.find((t) => t.id === typeId)!.steps.length + 1;
-  const arpId = (): string => `${root.L}${accText(root.alter) || "0"}-${typeId}`;
+  const typeId = (): string => (mode === "arp" ? arpType : scaleKind);
+  const typeName = (): string => (mode === "arp" ? ARP_TYPES.find((t) => t.id === arpType)!.name : SCALE_KINDS[scaleKind]);
+  const perOct = (): number => (mode === "arp" ? ARP_TYPES.find((t) => t.id === arpType)!.steps.length + 1 : 7);
+  const arpId = (): string => `${mode === "arp" ? "a" : "s"}-${root.L}${accText(root.alter) || "0"}-${typeId()}`;
+  const rootName = (): string => nm(root.L + accText(root.alter));
 
-  /** Ascending chord tones plus their fingers; the exercise adds the mirrored descent. */
+  /** Chord tones or scale degrees, ascending, plus the number to show with each note. */
   function build(): void {
-    notes = arpeggioNotes(rootPitch(root), typeId);
+    if (mode === "arp") notes = arpeggioNotes(rootPitch(root), arpType);
+    else notes = scaleRun(rootPitch(root), scaleKind);
     if (!notes.length) return;
-    const fingers = fingering(notes.length, perOct(), hand);
+    seqLabels = mode === "arp" ? fingering(notes.length, perOct(), hand).map(String) : notes.map((_, i) => degreeLabel(i));
     seq = upDown ? notes.concat(notes.slice(0, -1).reverse()) : notes;
-    $("kbd").dataset.fingers = JSON.stringify(fingers);
-    $("kbd").dataset.seqFingers = JSON.stringify(upDown ? fingers.concat(fingers.slice(0, -1).reverse()) : fingers);
+    if (upDown) seqLabels = seqLabels.concat(seqLabels.slice(0, -1).reverse());
+    $("kbd").dataset.labels = JSON.stringify(seqLabels);
   }
 
   function drawStaff(hl: number | null): void {
@@ -56,15 +64,18 @@ export function initArpeggios(): void {
     const x0 = st.x + 10, span = STAFF_W - 30 - x0;
     seq.forEach((p, i) => {
       const cls = hl === i ? "hl" : practicing && i < idx ? "dim" : practicing && i === idx ? "next" : "";
-      els.push(st.note(p, x0 + (i * span) / Math.max(1, seq.length - 1), { cls }));
+      const g = st.note(p, x0 + (i * span) / Math.max(1, seq.length - 1), { cls });
+      // the number next to the head: a finger for arpeggios, a degree for scales
+      g.append(el("text", { x: (i * span) / Math.max(1, seq.length - 1) + x0 + 15, y: st.y(p.d) + 5, class: "fing" }, seqLabels[i]));
+      els.push(g);
     });
   }
 
   function kbdMarks(): Record<number, { cls?: string; label?: string }> {
-    const fingers = JSON.parse($("kbd").dataset.fingers || "[]") as number[];
+    const labels = JSON.parse($("kbd").dataset.labels || "[]") as string[];
     const map: Record<number, { cls?: string; label?: string }> = {};
     notes.forEach((p, i) => {
-      if (!map[midi(p)]) map[midi(p)] = { cls: i === 0 ? "tonic" : "scale", label: String(fingers[i]) };
+      if (!map[midi(p)]) map[midi(p)] = { cls: i === 0 ? "tonic" : "scale", label: labels[i] };
     });
     if (practicing) {
       // while practising the colours only tell you where you are
@@ -82,10 +93,11 @@ export function initArpeggios(): void {
   function redraw(hl: number | null = null): void {
     drawStaff(hl);
     keyboard($("kbd"), onKey, { low: LOW, high: HIGH }).mark(kbdMarks());
+    const noun = mode === "arp" ? "arpeggio" : "toonladder";
     if (practicing) {
       $("progress").textContent = `Noot ${Math.min(idx + 1, seq.length)} van ${seq.length}. ${mistakes ? `${mistakes} ${mistakes === 1 ? "fout" : "fouten"}.` : "Foutloos tot nu toe."}`;
     } else {
-      $("progress").textContent = `${nm(root.L + accText(root.alter))} ${ARP_TYPES.find((t) => t.id === typeId)!.name}: ${notes.length} noten${upDown ? " omhoog en omlaag" : " omhoog"}.`;
+      $("progress").textContent = `${rootName()} ${typeName()}: ${seq.length} noten${upDown ? " omhoog en omlaag" : " omhoog"}. ${mode === "arp" ? "De nummers zijn de vingers." : "De nummers zijn de trappen van de toonladder."}`;
     }
     $("practice").textContent = practicing ? "■ Stop" : "▶ Oefenen";
     $("listen").disabled = practicing;
@@ -132,8 +144,8 @@ export function initArpeggios(): void {
         redraw();
         feedback($("fb"), ok, ok ? "Foutloos!" : `${mistakes} ${mistakes === 1 ? "fout" : "fouten"}.`,
           ok
-            ? "Mooi. Probeer nu de andere hand, een andere toonsoort of de zevende."
-            : "Tip: speel langzaam en kijk naar de vingernummers op het klavier. De duim (1) wendt onder bij elke octaafnoot.",
+            ? "Mooi. Probeer nu de andere hand, een andere toonsoort of een moeilijker soort."
+            : "Tip: speel langzaam en kijk naar de nummers bij de noten. De duim (1) wendt onder bij elke octaafnoot.",
           stop);
         return;
       }
@@ -149,9 +161,25 @@ export function initArpeggios(): void {
     else playMidi(m, 0, 0.9, 0.4);
   }
 
+  /** Fills the type toggle for the current mode and rebuilds the root menu around it. */
+  function fillTypes(): void {
+    const kinds = mode === "arp"
+      ? ARP_TYPES.map((t) => ({ v: t.id, label: t.name[0].toUpperCase() + t.name.slice(1) }))
+      : Object.entries(SCALE_KINDS).map(([v, label]) => ({ v, label }));
+    $("type").innerHTML = kinds.map((k) => `<button type="button" data-v="${k.v}">${k.label}</button>`).join("");
+    $("typelab").textContent = mode === "arp" ? "Akkoord" : "Toonladder";
+    $("type").setAttribute("aria-label", mode === "arp" ? "Soort akkoord" : "Soort toonladder");
+    seg($("type"), typeId(), (v) => {
+      if (mode === "arp") arpType = v; else scaleKind = v;
+      save(mode === "arp" ? "ap-type" : "ap-kind", v);
+      fillRoots();
+    });
+    fillRoots();
+  }
+
   function fillRoots(): void {
     const sel = $("root") as HTMLSelectElement;
-    const roots = arpRoots(typeId);
+    const roots = mode === "arp" ? arpRoots(typeId()) : scaleRoots(typeId());
     if (!roots.some((t) => t.L === root.L && t.alter === root.alter)) root = roots[0];
     sel.innerHTML = roots.map((t) => `<option value="${t.L},${t.alter}">${nm(tonicName(t))}</option>`).join("");
     sel.value = `${root.L},${root.alter}`;
@@ -159,7 +187,7 @@ export function initArpeggios(): void {
     redraw();
   }
 
-  seg($("type"), typeId, (v) => { typeId = v; save("ap-type", v); fillRoots(); });
+  seg($("mode"), mode, (v) => { mode = v; save("ap-mode", v); fillTypes(); });
   seg($("hand"), hand, (v) => { hand = v as Hand; save("ap-hand", v); build(); redraw(); });
   seg($("dir"), upDown ? "updown" : "up", (v) => { upDown = v === "updown"; save("ap-dir", v); build(); redraw(); });
   seg($("tempo"), tempo, (v) => { tempo = v; save("ap-tempo", v); });
@@ -189,5 +217,5 @@ export function initArpeggios(): void {
   };
   if (!midiSupported()) $("midi").disabled = true;
   bindNames($("names"), () => redraw());
-  fillRoots();
+  fillTypes();
 }
