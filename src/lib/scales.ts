@@ -93,18 +93,17 @@ const MIN_ROWS: Record<string, [string, string]> = {
   "B:0": ["12312345", "43214321"], "B:-1": ["21231234", "21321432"],
 };
 
-/** Standard piano fingering for the first `n` notes of an ascending scale run.
- *  Two octaves (n = 15) are built from the one-octave row: the right hand plays its
- *  first seven fingers twice and lands finger `row[7]` on the top note, the left hand
- *  plays its first finger once and then its last seven fingers twice.
+/** Standard piano fingering for the first `n` notes of an ascending scale run of any length.
+ *  Each extra octave repeats the same octave cycle; the top note always gets the row's
+ *  octave finger (right hand: `row[7]`, left hand: `row[0]`).
  *  Returns [] when no standard row exists for the key. */
 export function scaleFingering(kind: string, tonic: Tonic, hand: "rh" | "lh", n: number): number[] {
   const row = (kind === "maj" ? MAJ_ROWS : MIN_ROWS)[`${tonic.L}:${tonic.alter}`];
   if (!row) return [];
   const oct = (hand === "rh" ? row[0] : row[1]).split("").map(Number);
-  if (n <= 8) return oct.slice(0, n);
-  const two = hand === "rh"
-    ? oct.slice(0, 7).concat(oct.slice(0, 7), oct.slice(7))
-    : oct.slice(0, 1).concat(oct.slice(1), oct.slice(1));
-  return two.slice(0, n);
+  const cycles = Math.ceil((n - 1) / 7);
+  const full = hand === "rh"
+    ? Array(cycles).fill(oct.slice(0, 7)).flat().concat(oct.slice(7))
+    : oct.slice(0, 1).concat(Array(cycles).fill(oct.slice(1)).flat());
+  return full.slice(0, n);
 }

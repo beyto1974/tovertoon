@@ -36,6 +36,11 @@ describe("staff", () => {
     st2.note(pitch("F", 4, 1), 100, { noAcc: true });
     expect(svg2.querySelector("g g")).toBe(null);
   });
+  it("extra headroom above (opts.above) moves the viewBox up without moving the staff", () => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg") as unknown as SVGSVGElement;
+    staff(svg, { clef: "treble", width: 640, pad: 40, above: 32 });
+    expect(svg.getAttribute("viewBox")).toBe("0 -12 640 262"); // 20 - 32, 190 + 40 + 32
+  });
   it("accGlyph appends a group of strokes", () => {
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     accGlyph(g, true, 10, 10);

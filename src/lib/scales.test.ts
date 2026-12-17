@@ -113,6 +113,15 @@ describe("scaleFingering", () => {
     expect(scaleFingering("nat", { L: "E", alter: -1 }, "lh", 8)).toEqual(
       [2, 1, 4, 3, 2, 1, 3, 2]);
   });
+  it("three and four octaves keep repeating the octave cycle", async () => {
+    const { scaleFingering } = await import("./scales");
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "rh", 29)).toEqual(
+      [1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 5]);
+    expect(scaleFingering("maj", { L: "C", alter: 0 }, "lh", 29)).toEqual(
+      [5, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3, 2, 1]);
+    expect(scaleFingering("maj", { L: "B", alter: -1 }, "rh", 22)).toEqual(
+      [4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]);
+  });
   it("every offered root of every kind has a standard fingering that never starts on a black key with the thumb", async () => {
     const { scaleFingering, scaleRoots } = await import("./scales");
     const BLACK_PC = [1, 3, 6, 8, 10];
@@ -120,10 +129,12 @@ describe("scaleFingering", () => {
     for (const kind of ["maj", "nat", "har", "mel"]) {
       for (const t of scaleRoots(kind)) {
         for (const hand of ["rh", "lh"] as const) {
-          const f = scaleFingering(kind, t, hand, 15);
-          expect(f, `${kind} ${t.L}${t.alter} ${hand}`).toHaveLength(15);
-          expect(f.every((n) => n >= 1 && n <= 5), `${kind} ${t.L}${t.alter} ${hand}`).toBe(true);
-          if (BLACK_PC.includes(midi(rootPitch(t)) % 12)) expect(f[0], `${kind} ${t.L}${t.alter} ${hand}`).not.toBe(1);
+          for (const n of [8, 15, 22, 29]) {
+            const f = scaleFingering(kind, t, hand, n);
+            expect(f, `${kind} ${t.L}${t.alter} ${hand} n=${n}`).toHaveLength(n);
+            expect(f.every((x) => x >= 1 && x <= 5), `${kind} ${t.L}${t.alter} ${hand} n=${n}`).toBe(true);
+            if (BLACK_PC.includes(midi(rootPitch(t)) % 12)) expect(f[0], `${kind} ${t.L}${t.alter} ${hand}`).not.toBe(1);
+          }
         }
       }
     }

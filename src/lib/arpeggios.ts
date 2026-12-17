@@ -17,7 +17,7 @@ import { tonicName } from "./scales";
 import type { Tonic } from "./scales";
 import { connectMidi, midiSupported } from "./midi";
 
-const LOW = 48, HIGH = 84; // the keyboard drawing spans C3..C6
+const LOW = 48; // the drawn keyboard always starts at C3; its top follows the run
 const STAFF_W = 640;
 
 const SCALE_KINDS: Record<string, string> = { maj: "Groot", nat: "Nat. klein", har: "Harm. klein", mel: "Mel. klein" };
@@ -30,7 +30,7 @@ export function initArpeggios(): void {
   let scaleKind = store("ap-kind", "maj", Object.keys(SCALE_KINDS));
   let hand = store("ap-hand", "rh", ["rh", "lh", "both"]) as Hand | "both";
   let upDown = store("ap-dir", "updown", ["up", "updown"]) === "updown";
-  let oct = Number(store("ap-oct", "2", ["1", "2"]));
+  let oct = Number(store("ap-oct", "2", ["1", "2", "3", "4"]));
   let tempo = store("ap-tempo", "mid", Object.keys(TEMPI));
   let root: Tonic = { L: "C", alter: 0 };
   const [savedL, savedAlter] = store("ap-root", "C,0").split(",");
@@ -73,7 +73,9 @@ export function initArpeggios(): void {
   }
 
   function drawStaff(hl: number | null): void {
-    const st = staff($("sstaff"), { width: STAFF_W, pad: 40 });
+    // more notes need a wider staff; notes above the staff need headroom (ledger lines run high with 3-4 octaves)
+    const topD = Math.max(...seq.map((p) => p.d));
+    const st = staff($("sstaff"), { width: Math.max(STAFF_W, seq.length * 24), pad: 40, above: Math.max(0, (topD - 44) * 8) });
     els = [];
     const x0 = st.x + 10, span = STAFF_W - 30 - x0;
     const both = hand === "both";
@@ -116,7 +118,9 @@ export function initArpeggios(): void {
 
   function redraw(hl: number | null = null): void {
     drawStaff(hl);
-    keyboard($("kbd"), onKey, { low: LOW, high: HIGH }).mark(kbdMarks());
+    // the drawn keyboard grows upward with the run so every note stays visible
+    const kbdTop = Math.max(LOW + 12, midi(seq[seq.length - 1]));
+    keyboard($("kbd"), onKey, { low: LOW, high: kbdTop }).mark(kbdMarks());
     const noun = mode === "arp" ? "arpeggio" : "toonladder";
     if (practicing) {
       $("progress").textContent = `Noot ${Math.min(idx + 1, seq.length)} van ${seq.length}. ${mistakes ? `${mistakes} ${mistakes === 1 ? "fout" : "fouten"}.` : "Foutloos tot nu toe."}`;

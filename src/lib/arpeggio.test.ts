@@ -28,6 +28,13 @@ describe("arpeggio notes", () => {
     expect(notes[3].alter).toBe(-1); // B♭3
     expect(notes[7].alter).toBe(-1); // B♭4
   });
+  it("C dominant seventh over four octaves is seventeen notes ending on C7", () => {
+    const notes = arpeggioNotes(rootPitch({ L: "C", alter: 0 }), "dom7", 4);
+    expect(notes).toHaveLength(17);
+    expect(midi(notes[16])).toBe(96);
+    expect(fingering(17, 4, "rh")).toHaveLength(17);
+    expect(fingering(17, 4, "lh")).toHaveLength(17);
+  });
   it("returns no notes when spelling needs a double accidental", () => {
     expect(arpeggioNotes(rootPitch({ L: "A", alter: 1 }), "aug")).toEqual([]); // A♯ C𝄪 …
     expect(arpeggioNotes(rootPitch({ L: "D", alter: 1 }), "maj")).toEqual([]); // D♯ F𝄪 …

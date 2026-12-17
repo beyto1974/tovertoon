@@ -26,7 +26,7 @@ import "../styles/components.css";
       </div></div>
     <div class="grp"><span class="lab">Octaven</span>
       <div class="seg" id="oct" role="group" aria-label="Aantal octaven">
-        <button type="button" data-v="1">1 octaaf</button><button type="button" data-v="2">2 octaven</button>
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
       </div></div>
     <div class="grp"><span class="lab">Richting</span>
       <div class="seg" id="dir" role="group" aria-label="Richting">
@@ -73,6 +73,9 @@ import "../styles/components.css";
 </Base>
 
 <style is:global>
+  /* long runs (3-4 octaves) need more room than the shared defaults give */
+  main .staffwrap svg { max-width: 820px; }
+  svg.kbd { max-width: 820px; }
   .fing { font: 800 11px var(--display); fill: var(--violet); }
   .fing.lh { fill: var(--flat); }
   .dim .fing { fill: var(--muted); }
