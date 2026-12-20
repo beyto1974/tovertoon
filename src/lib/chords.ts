@@ -20,3 +20,10 @@ export function triad(root: Pitch, ch: Chord): Pitch[] | null {
   if (!third || !fifth) return null;
   return [root, third, fifth];
 }
+
+/** An inversion of an ascending triad: 0 = grondvorm, 1 = eerste omkering (the third at the
+ *  bottom), 2 = tweede omkering (the fifth at the bottom). The lower notes move up an octave,
+ *  which keeps every note's spelling intact; the result stays ascending. */
+export function triadInversion(notes: [Pitch, Pitch, Pitch] | Pitch[], inv: number): Pitch[] {
+  return notes.slice(inv).concat(notes.slice(0, inv).map((p) => ({ d: p.d + 7, alter: p.alter })));
+}

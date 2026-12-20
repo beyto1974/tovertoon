@@ -27,6 +27,15 @@ export const IV: Iv[] = [
 export const BASIC: string[] = ["p1", "g2", "g3", "r4", "r5", "g6", "g7", "r8", "k3", "k6"];
 export const byId: Record<string, Iv> = Object.fromEntries(IV.map((i) => [i.id, i]));
 
+/** The inversion of an interval: the upper note becomes the lower one, and both together
+ *  span an octave (sizes add to 9, semitones to 12). Rein stays rein, groot and klein
+ *  swap, overmatig and verminderd swap. Returns the catalogue entry of the inversion. */
+export function omkering(iv: Iv): Iv {
+  const inv = IV.find((o) => o.size === 9 - iv.size && o.semis === 12 - iv.semis);
+  if (!inv) throw new Error(`geen omkering voor ${iv.id}`);
+  return inv;
+}
+
 /**
  * Reference songs for recognising an interval by ear. Every melody is public domain, so the site
  * may play it freely; the famous modern ones (Over the Rainbow, The Simpsons, Take On Me) are not

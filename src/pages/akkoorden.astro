@@ -31,6 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <li>Een terts is <b>groot</b> (4 halve tonen) of <b>klein</b> (3 halve tonen). Tel van de grondtoon naar de middelste noot voor de onderste terts, en van de middelste naar de bovenste voor de bovenste terts.</li>
         <li><b>Groot + klein</b> is een groot akkoord; <b>klein + groot</b> een klein akkoord.</li>
         <li>Twee kleine tertsen stapelen tot een <b>verminderd</b> akkoord, twee grote tot een <b>overmatig</b> akkoord. Die twee klinken spannend: de kwint erin is een tritonus.</li>
+        <li><b>Omkeren:</b> zet de onderste noot een octaaf hoger. De drie noten blijven dezelfde, maar een andere toon staat onderaan: in de <b>eerste omkering</b> de terts, in de <b>tweede omkering</b> de kwint.</li>
       </ol>
     </section>
 
@@ -43,6 +44,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <div class="seg" id="pmode" role="group" aria-label="Samen of gebroken">
           <button type="button" data-v="har">Samen</button><button type="button" data-v="mel">Gebroken</button>
         </div>
+        <div class="grp"><span class="lab">Vorm</span>
+          <div class="seg" id="inv" role="group" aria-label="Omkering van het akkoord">
+            <button type="button" data-v="0">Grondvorm</button><button type="button" data-v="1">1e omkering</button><button type="button" data-v="2">2e omkering</button>
+          </div></div>
       </div>
       <div class="staffwrap"><svg id="pstaff" role="img" aria-label="Gekozen akkoord"></svg></div>
       <p id="pname" class="big" aria-live="polite"></p>
@@ -81,7 +86,7 @@ import { seg } from "../lib/practice";
 import { staff } from "../lib/staff";
   import type { Pitch } from "../lib/pitch";
   import type { Chord } from "../lib/chords";
-  import { CHORDS, byId, triad } from "../lib/chords";
+  import { CHORDS, byId, triad, triadInversion } from "../lib/chords";
 
   const C4 = pitch("C", 4);
   /** Plays the chord: toon voor toon and then together. */
@@ -128,6 +133,7 @@ import { staff } from "../lib/staff";
   const ROOTS: Pitch[] = [];
   for (const L of ["C", "D", "E", "F", "G", "A", "B"]) ROOTS.push(pitch(L, 4));
   let pmode = store("ch-pmode", "har", ["har", "mel"]);
+  let inv = Number(store("ch-inv", "0", ["0", "1", "2"]));
   function fillSelects() {
     const r = $("root");
     const cur = r.value || "0";
@@ -141,20 +147,23 @@ import { staff } from "../lib/staff";
   function playground(playSound: boolean) {
     const root = ROOTS[+$("root").value];
     const ch = byId[$("chal").value];
-    const notes = triad(root, ch);
-    if (!notes) {
+    const base = triad(root, ch);
+    if (!base) {
       $("pname").textContent = "Dit akkoord heeft hier een dubbel kruis of dubbele mol nodig. Kies een andere grondtoon.";
       staff($("pstaff"), { clef: "treble", width: 340 }).note(root, 180, { stem: false, accX: 161 });
       return;
     }
+    const notes = triadInversion(base, inv);
     drawTrio($("pstaff"), notes);
-    $("pname").textContent = `${notes.map((p: Pitch) => pitchName(p)).join(" – ")}: ${ch.name}`;
+    const bottom = ["de grondtoon onderaan", "de terts onderaan", "de kwint onderaan"][inv];
+    $("pname").textContent = `${notes.map((p: Pitch) => pitchName(p)).join(" – ")}: ${ch.name}${inv ? ` (${bottom})` : ""}`;
     if (playSound) playChord(root, notes, pmode === "mel");
   }
   $("root").onchange = () => playground(false);
   $("chal").onchange = () => playground(false);
   $("play").onclick = () => playground(true);
   seg($("pmode"), pmode, (v) => { pmode = v; save("ch-pmode", v); });
+  seg($("inv"), String(inv), (v) => { inv = Number(v); save("ch-inv", v); playground(false); });
 
   bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); });
   function showRowQuiet() {
