@@ -103,8 +103,8 @@ import { staff } from "../lib/staff";
     }
   }
   function options() {
-    // all four names stay on the table: the exercise is hearing or seeing which one it is
-    return shuffle([...CHORDS]);
+    // only the chosen chords are on the table: unchecked ones are never the answer, so they are no options either
+    return shuffle([...pool()]);
   }
   function hear() {
     stopSound();
