@@ -34,6 +34,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </ol>
     </section>
 
+    <section class="box" aria-labelledby="h-omk">
+      <h2 id="h-omk">Omkering</h2>
+      <p class="muted">Draai een interval om: de bovenste noot wordt de onderste, en de oude onderste noot klinkt er een octaaf boven. Samen vullen ze elkaar tot een octaaf: de maten tellen op tot <b>9</b> en de halve tonen tot <b>12</b>. Groot wordt klein, klein wordt groot, rein blijft rein, en overmatig en verminderd wisselen om.</p>
+      <div class="bar">
+        <div class="grp"><span class="lab">Interval</span><select id="omk" aria-label="Interval om te keren"></select></div>
+        <button type="button" class="go" id="omkplay">▶ Speel</button>
+      </div>
+      <div class="two">
+        <div class="box"><h3>Het interval</h3><div class="staffwrap"><svg id="ostaff1" role="img" aria-label="Het interval"></svg></div><p class="big" id="omk1"></p></div>
+        <div class="box"><h3>De omkering</h3><div class="staffwrap"><svg id="ostaff2" role="img" aria-label="De omkering van het interval"></svg></div><p class="big" id="omk2"></p></div>
+      </div>
+    </section>
+
     <section class="box" aria-labelledby="h-spel">
       <h2 id="h-spel">Speeltuin</h2>
       <div class="bar">
@@ -92,7 +105,7 @@ import { seg } from "../lib/practice";
 import { staff, el } from "../lib/staff";
   import type { Pitch } from "../lib/pitch";
   import type { Iv } from "../lib/intervals";
-  import { IV, byId, upper, pair, resolveSongs } from "../lib/intervals";
+  import { IV, byId, upper, pair, resolveSongs, omkering } from "../lib/intervals";
 
   // Pure-tuning ratios: the small whole numbers the ear hears as consonance (equal temperament rounds them off).
   const RATIOS: Record<string, number[]> = { p1: [1, 1], k2: [16, 15], g2: [9, 8], k3: [6, 5], g3: [5, 4], r4: [4, 3], o4: [45, 32], v5: [45, 32], r5: [3, 2], k6: [8, 5], g6: [5, 3], k7: [16, 9], g7: [15, 8], r8: [2, 1] };
@@ -212,13 +225,45 @@ import { staff, el } from "../lib/staff";
   $("play").onclick = () => playground(true);
   seg($("pmode"), pmode, (v) => { pmode = v; save("iv-pmode", v); });
 
+  // ---- omkering ----
+  function fillOmk() {
+    const v = $("omk");
+    const cur = v.value || "g3";
+    v.innerHTML = IV.map((iv: Iv) => `<option value="${iv.id}">${iv.name}</option>`).join("");
+    v.value = cur;
+  }
+  function showOmk(playSound: boolean) {
+    const iv = byId[$("omk").value];
+    const up = upper(C4, iv);
+    if (!up) {
+      $("omk1").textContent = $("omk2").textContent = "–";
+      $("ostaff1").innerHTML = "";
+      $("ostaff2").innerHTML = "";
+      return;
+    }
+    const inv = omkering(iv);
+    const om = upper(up, inv)!; // vult altijd aan tot het octaaf, dus dit spelt altijd
+    pair($("ostaff1"), C4, up);
+    pair($("ostaff2"), up, om);
+    $("omk1").textContent = `${pitchName(C4)} – ${pitchName(up)}: ${iv.name}`;
+    $("omk2").textContent = `${pitchName(up)} – ${pitchName(om)}: ${inv.name}`;
+    if (playSound) {
+      stopSound();
+      playPitch(C4, 0, 1.0);
+      playPitch(up, 0.6, 1.0);
+      playPitch(up, 1.5, 1.0);
+      playPitch(om, 2.1, 1.6);
+    }
+  }
+  $("omk").onchange = () => showOmk(false);
+  $("omkplay").onclick = () => showOmk(true);
 
-  bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); });
+  bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); showOmk(false); });
   function showRowQuiet() {
     $("tbl").querySelectorAll("tbody tr").forEach((r: HTMLTableRowElement) => r.classList.toggle("on", r.dataset.id === rowSel.id));
     const up = upper(C4, rowSel);
     if (up) pair($("tstaff"), C4, up);
   }
-  fillSelects(); tableRows(); showRowQuiet(); playground(false);
+  fillSelects(); tableRows(); showRowQuiet(); playground(false); fillOmk(); showOmk(false);
   if (document.fonts && document.fonts.load) document.fonts.load("72px 'Noto Music'", "\u{1D11E}").then(() => { showRowQuiet(); playground(false); }).catch(() => {});
 </script>

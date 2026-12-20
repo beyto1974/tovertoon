@@ -19,7 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       <h2 id="h-tabel">De vier drieklanken</h2>
       <p class="muted">Klik op een rij: je ziet het akkoord boven Do4 en hoort het eerst toon voor toon en dan samen.</p>
       <div class="tblwrap"><table id="tbl">
-        <thead><tr><th>Akkoord</th><th>Opbouw</th><th>Vanaf Do</th></tr></thead>
+        <thead><tr><th>Akkoord</th><th>Opbouw</th><th>Vanaf Do</th><th>Symbool</th></tr></thead>
         <tbody></tbody>
       </table></div>
       <div class="staffwrap"><svg id="tstaff" role="img" aria-label="Akkoord op de notenbalk"></svg></div>
@@ -31,6 +31,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <li>Een terts is <b>groot</b> (4 halve tonen) of <b>klein</b> (3 halve tonen). Tel van de grondtoon naar de middelste noot voor de onderste terts, en van de middelste naar de bovenste voor de bovenste terts.</li>
         <li><b>Groot + klein</b> is een groot akkoord; <b>klein + groot</b> een klein akkoord.</li>
         <li>Twee kleine tertsen stapelen tot een <b>verminderd</b> akkoord, twee grote tot een <b>overmatig</b> akkoord. Die twee klinken spannend: de kwint erin is een tritonus.</li>
+        <li><b>Omkeren:</b> zet de onderste noot een octaaf hoger. De drie noten blijven dezelfde, maar een andere toon staat onderaan: in de <b>eerste omkering</b> de terts, in de <b>tweede omkering</b> de kwint.</li>
+        <li><b>Cijfers:</b> de omkering schrijf je met cijfers onder de bas, naar de afstanden boven de onderste noot: grondvorm <b>5/3</b>, eerste omkering <b>6/3</b> (meestal kortweg <b>6</b>), tweede omkering <b>6/4</b>.</li>
+        <li><b>Symbolen:</b> in muziek en songboeken schrijf je een akkoord als een hoofdletter: <b>C</b> is een groot akkoord. Een kleine <b>m</b> erachter maakt hem klein: <b>Em</b>, <b>Am</b>. <b>dim</b> is verminderd en <b>aug</b> overmatig. De omkering zet je achter een schuine streep: <b>C/E</b> is een C-akkoord met E onderaan (eerste omkering), <b>C/G</b> de tweede.</li>
       </ol>
     </section>
 
@@ -43,6 +46,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <div class="seg" id="pmode" role="group" aria-label="Samen of gebroken">
           <button type="button" data-v="har">Samen</button><button type="button" data-v="mel">Gebroken</button>
         </div>
+        <div class="grp"><span class="lab">Vorm</span>
+          <div class="seg" id="inv" role="group" aria-label="Omkering van het akkoord">
+            <button type="button" data-v="0">Grondvorm 5/3</button><button type="button" data-v="1">1e omkering 6/3</button><button type="button" data-v="2">2e omkering 6/4</button>
+          </div></div>
       </div>
       <div class="staffwrap"><svg id="pstaff" role="img" aria-label="Gekozen akkoord"></svg></div>
       <p id="pname" class="big" aria-live="polite"></p>
@@ -61,6 +68,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <style is:global>
   .big { font: 800 28px / 1.1 var(--display); min-height: 1.2em; text-align: center; }
+  .cfig { font: 800 15px var(--display); fill: var(--violet); }
   #tbl tbody tr { cursor: pointer; }
   #tbl tbody tr:hover { background: var(--hover); }
   #tbl tbody tr.on { background: var(--sun); color: #1d1b3a; }
@@ -78,10 +86,10 @@ import { nm, bindNames } from "../lib/names";
 import { pitch, letterOf, accText, pitchName } from "../lib/pitch";
 import { playPitch, stopSound } from "../lib/audio";
 import { seg } from "../lib/practice";
-import { staff } from "../lib/staff";
+import { staff, el } from "../lib/staff";
   import type { Pitch } from "../lib/pitch";
   import type { Chord } from "../lib/chords";
-  import { CHORDS, byId, triad } from "../lib/chords";
+  import { CHORDS, byId, triad, triadInversion, figureOf, chordSymbol } from "../lib/chords";
 
   const C4 = pitch("C", 4);
   /** Plays the chord: toon voor toon and then together. */
@@ -103,7 +111,7 @@ import { staff } from "../lib/staff";
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
       tr.setAttribute("aria-label", `${ch.name} akkoord, speel`);
-      tr.innerHTML = `<td><b>${ch.name}</b></td><td>${ch.text}</td><td>${notes ? notes.map((p: Pitch) => pitchName(p)).join(" – ") : "–"}</td>`;
+      tr.innerHTML = `<td><b>${ch.name}</b></td><td>${ch.text}</td><td>${notes ? notes.map((p: Pitch) => pitchName(p)).join(" – ") : "–"}</td><td>${chordSymbol(C4, ch, 0) ?? "–"}</td>`;
       tr.onclick = () => showRow(ch);
       tr.onkeydown = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRow(ch); } };
       tb.append(tr);
@@ -115,19 +123,22 @@ import { staff } from "../lib/staff";
     $("tbl").querySelectorAll("tbody tr").forEach((r: HTMLTableRowElement) => r.classList.toggle("on", r.dataset.id === ch.id));
     const notes = triad(C4, ch);
     if (!notes) return;
-    drawTrio($("tstaff"), notes);
+    drawTrio($("tstaff"), notes, "5/3");
     playChord(C4, notes, true);
   }
-  /** Draws the three notes of a triad, stacked on one position like a real chord. */
-  function drawTrio(svg: SVGSVGElement, notes: Pitch[]) {
+  /** Draws the three notes of a triad, stacked on one position like a real chord,
+   *  with its figured-bass number below the staff. */
+  function drawTrio(svg: SVGSVGElement, notes: Pitch[], figure: string) {
     const st = staff(svg, { clef: "treble", width: 340 });
     notes.forEach((p: Pitch) => st.note(p, 180, { stem: false, accX: 161 }));
+    if (figure) st.svg.append(el("text", { x: 180, y: 204, class: "cfig", "text-anchor": "middle" }, figure));
   }
 
   // ---- playground ----
   const ROOTS: Pitch[] = [];
   for (const L of ["C", "D", "E", "F", "G", "A", "B"]) ROOTS.push(pitch(L, 4));
   let pmode = store("ch-pmode", "har", ["har", "mel"]);
+  let inv = Number(store("ch-inv", "0", ["0", "1", "2"]));
   function fillSelects() {
     const r = $("root");
     const cur = r.value || "0";
@@ -141,26 +152,30 @@ import { staff } from "../lib/staff";
   function playground(playSound: boolean) {
     const root = ROOTS[+$("root").value];
     const ch = byId[$("chal").value];
-    const notes = triad(root, ch);
-    if (!notes) {
+    const base = triad(root, ch);
+    if (!base) {
       $("pname").textContent = "Dit akkoord heeft hier een dubbel kruis of dubbele mol nodig. Kies een andere grondtoon.";
       staff($("pstaff"), { clef: "treble", width: 340 }).note(root, 180, { stem: false, accX: 161 });
       return;
     }
-    drawTrio($("pstaff"), notes);
-    $("pname").textContent = `${notes.map((p: Pitch) => pitchName(p)).join(" – ")}: ${ch.name}`;
+    const notes = triadInversion(base, inv);
+    drawTrio($("pstaff"), notes, figureOf(inv));
+    const bottom = ["de grondtoon onderaan", "de terts onderaan", "de kwint onderaan"][inv];
+    const sym = chordSymbol(root, ch, inv);
+    $("pname").textContent = `${notes.map((p: Pitch) => pitchName(p)).join(" – ")}: ${ch.name}${inv ? ` (${bottom})` : ""}${sym ? ` · symbool ${sym}` : ""}`;
     if (playSound) playChord(root, notes, pmode === "mel");
   }
   $("root").onchange = () => playground(false);
   $("chal").onchange = () => playground(false);
   $("play").onclick = () => playground(true);
   seg($("pmode"), pmode, (v) => { pmode = v; save("ch-pmode", v); });
+  seg($("inv"), String(inv), (v) => { inv = Number(v); save("ch-inv", v); playground(false); });
 
   bindNames($("names"), () => { fillSelects(); tableRows(); showRowQuiet(); playground(false); });
   function showRowQuiet() {
     $("tbl").querySelectorAll("tbody tr").forEach((r: HTMLTableRowElement) => r.classList.toggle("on", r.dataset.id === rowSel.id));
     const notes = triad(C4, rowSel);
-    if (notes) drawTrio($("tstaff"), notes);
+    if (notes) drawTrio($("tstaff"), notes, "5/3");
   }
   fillSelects(); tableRows(); showRowQuiet(); playground(false);
   if (document.fonts && document.fonts.load) document.fonts.load("72px 'Noto Music'", "\u{1D11E}").then(() => { showRowQuiet(); playground(false); }).catch(() => {});

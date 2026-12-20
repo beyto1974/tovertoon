@@ -46,13 +46,15 @@ export const yOf = (clef: string, d: number): number => STAFF_BOTTOM - ((d - CLE
 
 /**
  * Draws an empty staff with a clef into `svg` and returns helpers for adding notes.
- * opts: {clef, width, keysig: number of sharps(+) or flats(-)}
+ * opts: {clef, width, keysig: number of sharps(+) or flats(-), pad: extra SVG space below the staff,
+ * above: extra SVG space above the staff, for notes on ledger lines high up}
  */
-export function staff(svg: SVGSVGElement, opts: { clef?: string; width?: number; keysig?: number } = {}): StaffApi {
+export function staff(svg: SVGSVGElement, opts: { clef?: string; width?: number; keysig?: number; pad?: number; above?: number } = {}): StaffApi {
   const clef = opts.clef || "treble";
   const W = opts.width || 340;
+  const above = opts.above || 0;
   svg.innerHTML = "";
-  svg.setAttribute("viewBox", `0 20 ${W} 190`);
+  svg.setAttribute("viewBox", `0 ${20 - above} ${W} ${190 + (opts.pad || 0) + above}`);
   const x0 = 12, x1 = W - 12;
   const top = STAFF_BOTTOM - 4 * GAP;
   for (let i = 0; i < 5; i++) svg.append(el("line", { class: "line", x1: x0, x2: x1, y1: STAFF_BOTTOM - i * GAP, y2: STAFF_BOTTOM - i * GAP }));

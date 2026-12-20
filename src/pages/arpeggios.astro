@@ -1,0 +1,118 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/components.css";
+---
+<Base title="Arpeggio's en toonladders" description="Speel arpeggio's en toonladders op het klavier of met je eigen MIDI-toetsenbord: met vingerzetting bij elke noot, voor links, rechts of beide handen, van elke grondtoon." wrap="820px">
+<main>
+  <header>
+    <h1>Arpeggio's en toonladders</h1>
+    <p class="muted">Een arpeggio is een akkoord waarvan je de noten achter elkaar speelt; een toonladder zet alle tonen van een toonsoort op een rij. Kies wat je wilt spelen, kijk naar de vingernummers bij de noten en speel mee — met de muis of met je eigen MIDI-toetsenbord.</p>
+  </header>
+
+  <details class="cfgbox" id="cfg" open>
+  <summary class="cfg">Instellingen</summary>
+  <section class="box bar" aria-label="Instellingen">
+    <div class="grp"><span class="lab">Soort</span>
+      <div class="seg" id="mode" role="group" aria-label="Soort oefening">
+        <button type="button" data-v="arp">Arpeggio</button><button type="button" data-v="scale">Toonladder</button>
+      </div></div>
+    <div class="grp"><span class="lab">Noten</span>
+      <div class="seg" id="names" role="group" aria-label="Notennamen">
+        <button type="button" data-n="do">Do Re Mi</button><button type="button" data-n="abc">ABC</button>
+      </div></div>
+    <div class="grp"><span class="lab">Hand</span>
+      <div class="seg" id="hand" role="group" aria-label="Hand">
+        <button type="button" data-v="rh">Rechts</button><button type="button" data-v="lh">Links</button><button type="button" data-v="both">Beide</button>
+      </div></div>
+    <div class="grp"><span class="lab">Octaven</span>
+      <div class="seg" id="oct" role="group" aria-label="Aantal octaven">
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
+      </div></div>
+    <div class="grp"><span class="lab">Richting</span>
+      <div class="seg" id="dir" role="group" aria-label="Richting">
+        <button type="button" data-v="up">Omhoog</button><button type="button" data-v="updown">Op en neer</button>
+      </div></div>
+    <div class="grp"><span class="lab">Tempo</span>
+      <div class="seg" id="tempo" role="group" aria-label="Tempo">
+        <button type="button" data-v="slow">Langzaam</button><button type="button" data-v="mid">Normaal</button><button type="button" data-v="fast">Snel</button>
+      </div></div>
+  </section>
+  </details>
+
+  <section class="box" aria-label="Verken">
+    <div class="bar">
+      <div class="grp"><span class="lab">Grondtoon</span><select id="root" aria-label="Grondtoon"></select></div>
+      <div class="grp"><span class="lab" id="typelab">Akkoord</span>
+        <div class="seg" id="type" role="group" aria-label="Soort akkoord">
+          <button type="button" data-v="maj">Groot</button><button type="button" data-v="min">Klein</button><button type="button" data-v="dim">Verminderd</button><button type="button" data-v="aug">Overmatig</button><button type="button" data-v="dom7">Zevende</button>
+        </div></div>
+    </div>
+    <div class="staffwrap"><svg id="sstaff" role="img" aria-label="Arpeggio op de notenbalk"></svg></div>
+    <svg id="kbd" class="kbd" role="group" aria-label="Klavier met vingernummers"></svg>
+    <p id="progress" class="muted" aria-live="polite"></p>
+    <div class="bar">
+      <button type="button" class="go" id="listen">▶ Luister</button>
+      <button type="button" class="go sec" id="practice">▶ Oefenen</button>
+    </div>
+    <div id="fb"></div>
+  </section>
+
+  <section class="box" aria-label="Echte piano">
+    <h2>Speel op je eigen toetsenbord</h2>
+    <p class="muted">Heb je een MIDI-toetsenbord of digitale piano? Sluit hem aan op de computer en de site kijkt mee: de gespeelde noot kleurt goed of fout, in je eigen tempo.</p>
+    <div class="bar">
+      <button type="button" class="go" id="midi">🔗 Verbind MIDI-toetsenbord</button>
+      <span id="midistatus" class="muted" aria-live="polite"></span>
+    </div>
+    <p class="muted" id="midihint">Werkt in Chrome en Edge, met een USB- of Bluetooth-MIDI-toetsenbord. Zonder MIDI kun je ook op het klavier hierboven klikken.</p>
+  </section>
+
+  <section class="stats" id="stats" aria-label="Score"></section>
+  <div class="bar"><button type="button" class="pill" id="wipe">Wis zwakke arpeggio's</button></div>
+</main>
+</Base>
+
+<style is:global>
+  /* long runs (3-4 octaves) need more room than the shared defaults give */
+  main .staffwrap svg { max-width: 820px; }
+  svg.kbd { max-width: 820px; }
+  .fing { font: 800 11px var(--display); fill: var(--violet); }
+  .fing.lh { fill: var(--flat); }
+  .dim .fing { fill: var(--muted); }
+  #kbd .kl.rh { fill: var(--violet); }
+  #kbd .kl.lh { fill: var(--flat); }
+  #kbd .kl.onblack { fill: #fff; }
+  .good .fing { fill: var(--good); }
+  .bad .fing { fill: var(--bad); }
+  .hl .head { fill: var(--violet); }
+  .next .head { fill: var(--violet); }
+  .next .head.hollow { fill: var(--card); stroke: var(--violet); }
+  .good .head { fill: var(--good); }
+  .bad .head { fill: var(--bad); }
+  .dim .head { fill: var(--muted); }
+  .good .ink, .bad .ink { fill: var(--good); }
+  .bad .ink { fill: var(--bad); }
+  .good .stem { stroke: var(--good); }
+  .bad .stem { stroke: var(--bad); }
+  #midistatus { min-height: 1.4em; }
+  summary.cfg { display: none; }
+  @media (max-width: 600px) {
+    body { padding-block: 6px; }
+    header p { display: none; }
+    h1 { font-size: 22px; margin: 0; }
+    details.cfgbox > summary.cfg { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font: 600 14px var(--body); list-style: none; padding: 8px 14px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; }
+    summary.cfg::-webkit-details-marker { display: none; }
+    summary.cfg::after { content: "▾"; }
+    details[open] > summary.cfg::after { content: "▴"; }
+    details.cfgbox[open] > summary.cfg { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    details.cfgbox > .bar { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; gap: 8px 14px; }
+    .box { border-radius: 16px; padding: 12px; gap: 8px; }
+    .go { font-size: 16px; padding: 7px 18px; }
+  }
+</style>
+
+<script>
+  import { initArpeggios } from "../lib/arpeggios";
+
+  initArpeggios();
+</script>
