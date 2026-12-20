@@ -27,3 +27,9 @@ export function triad(root: Pitch, ch: Chord): Pitch[] | null {
 export function triadInversion(notes: [Pitch, Pitch, Pitch] | Pitch[], inv: number): Pitch[] {
   return notes.slice(inv).concat(notes.slice(0, inv).map((p) => ({ d: p.d + 7, alter: p.alter })));
 }
+
+/** The figured-bass number of a triad position: 5/3 = grondvorm, 6/3 = eerste omkering
+ *  (usually shortened to 6), 6/4 = tweede omkering. */
+export function figureOf(inv: number): string {
+  return ["5/3", "6/3", "6/4"][inv] ?? "";
+}

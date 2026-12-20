@@ -1,7 +1,7 @@
 // Chord spelling and inversions, checked against independent music-theory expectations.
 
 import { describe, expect, it } from "vitest";
-import { CHORDS, byId, triad, triadInversion } from "./chords";
+import { CHORDS, byId, triad, triadInversion, figureOf } from "./chords";
 import { pitch, midi } from "./pitch";
 
 describe("triad", () => {
@@ -14,6 +14,14 @@ describe("triad", () => {
       const notes = triad(pitch("C", 4), ch);
       expect(notes!.every((p) => Math.abs(p.alter) <= 1)).toBe(true);
     }
+  });
+});
+
+describe("figures", () => {
+  it("names the three positions the figured-bass way: 5/3, 6/3, 6/4", () => {
+    expect(figureOf(0)).toBe("5/3");
+    expect(figureOf(1)).toBe("6/3");
+    expect(figureOf(2)).toBe("6/4");
   });
 });
 
