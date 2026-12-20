@@ -1,6 +1,7 @@
 // Shared chord helpers for the Akkoorden pages: the four triads and their correct spelling.
 // A triad stacks two thirds on a root; the chord type is which two thirds those are.
 import { upper } from "./intervals";
+import { letterOf, accText } from "./pitch";
 import type { Pitch } from "./pitch";
 
 export interface Chord { id: string; name: string; third: { size: number; semis: number }; fifth: { size: number; semis: number }; text: string; }
@@ -32,4 +33,16 @@ export function triadInversion(notes: [Pitch, Pitch, Pitch] | Pitch[], inv: numb
  *  (usually shortened to 6), 6/4 = tweede omkering. */
 export function figureOf(inv: number): string {
   return ["5/3", "6/3", "6/4"][inv] ?? "";
+}
+
+const SUFFIX: Record<string, string> = { maj: "", min: "m", dim: "dim", aug: "aug" };
+
+/** The chord symbol as musicians write it: a bare capital letter for major, `m` for minor
+ *  (Em), `dim` and `aug` for the others; an inversion goes behind a slash (C/E = a C chord
+ *  with E at the bottom). null when the chord needs a double accidental. */
+export function chordSymbol(root: Pitch, ch: Chord, inv: number): string | null {
+  const notes = triad(root, ch);
+  if (!notes) return null;
+  const bass = triadInversion(notes, inv)[0];
+  return letterOf(root) + accText(root.alter) + SUFFIX[ch.id] + (inv ? "/" + letterOf(bass) + accText(bass.alter) : "");
 }
